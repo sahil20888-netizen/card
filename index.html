@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Credit Card Planner</title>
+<meta name="claude:search" content="A credit card planner for India. Pick the cards you hold or are considering, and it shows the best card for each spending category, card fees and rules, a keep/close verdict, and a monthly rewards estimate from spend amounts you edit. Strict black and white design with a light and dark theme toggle.">
+<style>
+:root{--bg:#fff;--fg:#000;--mut:#555;--line:#000;--soft:#f0f0f0;--inv-bg:#000;--inv-fg:#fff;box-sizing:border-box}
+:root[data-theme=dark]{--bg:#000;--fg:#fff;--mut:#aaa;--line:#fff;--soft:#161616;--inv-bg:#fff;--inv-fg:#000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:1040px;margin:0 auto;padding:16px}
+header{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+h1{font-size:24px;margin:4px 0;letter-spacing:-.01em}
+p.sub{color:var(--mut);margin:0 0 12px;font-size:14px}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px 12px;border-radius:6px;cursor:pointer}
+button:hover{background:var(--soft)}
+button.on,button.pri{background:var(--inv-bg);color:var(--inv-fg)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;padding-bottom:10px;border-bottom:2px solid var(--line)}
+nav .sp{margin-left:auto}
+section{display:none}section.on{display:block}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:660px;border:1px solid var(--line)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;background:var(--inv-bg);color:var(--inv-fg)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:99px;white-space:nowrap}
+.KEEP{background:var(--inv-bg);color:var(--inv-fg)}
+.REVIEW{border-style:dashed}
+.CLOSE{text-decoration:line-through}
+.DONE{color:var(--mut);border-color:var(--mut)}
+.note{border:1px solid var(--line);border-left:6px solid var(--line);padding:10px 12px;margin:12px 0;font-size:14px;background:var(--soft)}
+.v{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:8px}
+.cd{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.cd.held{border-width:3px;padding:10px}
+.cd h3{margin:0;font-size:16px}
+.cd .bk{font-size:12px;color:var(--mut)}
+.cd dl{margin:0;font-size:13px}
+.cd dt{font-weight:700;margin-top:4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.cd dd{margin:0}
+.cd .act{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.cd .act button{flex:1;font-size:13px;padding:6px 8px}
+.cd a{color:var(--fg)}
+input[type=number]{font:inherit;width:110px;padding:5px 8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;text-align:right}
+.tot{font-size:18px;font-weight:700}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}
+</style></head><body><main>
+<header><div><h1>Credit card planner</h1>
+<p class="sub">India · rates checked 17 Dec 2026 against issuer pages where reachable. Tap cards to mark <b>I have it</b> or <b>Consider</b>; every tab updates.</p></div>
+<button id="theme" aria-label="Toggle black and white theme">◐ Theme</button></header>
+<nav id="tabs"></nav>
+<section id="t0"><div class="lg"><span>Showing: your cards + considered cards (<b>new</b>)</span></div><div class="wrap"><table id="cat"></table></div>
+<div class="note">Cashback is usually not paid on merchant EMI, wallet or gift-card loads, utilities (on SBI), rent, fuel, jewellery or gold. Rates are the headline rate; monthly caps apply (see Cap column and Estimate tab). Amazon Pay wallet loads of ₹5,000+ carry a 1% fee, so paying bills inside Amazon Pay is better than buying gift cards first.</div></section>
+<section id="t1"><div id="cards" class="grid"></div>
+<p class="v">Verified = read on the issuer’s own page or terms. Partial = from third-party review sites or not re-checked; confirm in the card’s MITC before applying or relying on it. “est.” rates are assumptions.</p></section>
+<section id="t2"><div class="wrap"><table id="verdict"></table></div>
+<div class="note">Verdicts are computed from the Estimate tab’s spend, for the cards marked <b>I have it</b>. Closing cards can lower average credit age and raise utilisation: close the newest or paid cards first, ask for a lifetime-free downgrade on older ones, and keep the oldest open. Cards closed to new applicants are never marked CLOSE since you cannot get them back. Already closed (leave closed): BoB HPCL, IDFC Select, Yes Kredit Pe.</div></section>
+<section id="t3"><div class="wrap"><table id="est"></table></div>
+<p class="v">Edit the spend (₹/month) to match you. Defaults are only illustrative. Rewards respect each card’s monthly cap, then spill over to the next-best card.</p></section>
+<section id="t4"><div class="note"><b>What was corrected vs the earlier version</b><ul id="chg" style="margin:6px 0 0 18px;padding:0"></ul></div>
+<div class="note"><b>Sources read</b><ul id="srcs" style="margin:6px 0 0 18px;padding:0"></ul></div></section>
+</main>
+<script>
+const CATS=[
+["amazon","Amazon","Amazon.in shopping"],
+["flip","Flipkart, Meesho, Myntra","Online shopping apps"],
+["swiggy","Swiggy food / Instamart / Dineout","Swiggy app"],
+["zomato","Zomato","Food delivery"],
+["quick","Zepto, Blinkit","Quick commerce"],
+["elec","Electronics online","Croma, Reliance Digital, Vijay Sales"],
+["cabs","Uber / Ola cabs","Local cabs"],
+["travel","Bus / train / flight","Travel booking"],
+["util","Utilities and recharge","Bills, mobile"],
+["other","Other online","Any other online merchant"],
+["offline","Offline / in-store","POS, everything else"],
+["gold","Gold / jewellery","Usually excluded everywhere"]];
+const DEF={amazon:10000,flip:15000,swiggy:4000,zomato:2000,quick:4000,elec:5000,cabs:2000,travel:2500,util:6000,other:3000,offline:5000,gold:0};
+const ON="https://www.",
+CARDS=[
+{id:"amzicici",n:"Amazon Pay ICICI",b:"ICICI Bank · Visa",fee:0,feeT:"Lifetime free",fx:"1.99%",conf:"Verified",
+ r:{amazon:5,travel:5,util:2,other:1,offline:1},
+ hl:"5% on Amazon.in (Prime) / 3% non-Prime, 2% on Amazon Pay partner merchants and bills, 1% elsewhere. Rewards go to Amazon Pay balance.",
+ w:"Late fee ₹100–1,300. 1% fee on wallet loads ₹5,000+, 2% online gaming, 1% transport above ₹50k/month (Jan 2026). No rewards on international spends. Long exclusions list.",
+ src:"https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card/index"},
+{id:"sbi",n:"SBI Cashback",b:"SBI Card · Visa",fee:999,feeT:"₹999 + GST, waived at ₹2L spend",fx:"3.5%",conf:"Verified",
+ r:{amazon:5,flip:5,swiggy:5,zomato:5,quick:5,elec:5,cabs:5,travel:5,util:0,other:5,offline:1},cap:2000,capT:"₹2,000 online / cycle (≈₹40k online spend)",
+ hl:"5% on all online spends, 1% offline. From 1 Apr 2026: max ₹2,000 online + ₹2,000 offline, ₹4,000 total per statement cycle.",
+ w:"No cashback on utilities, insurance, fuel, rent, wallet, education, jewellery, railways, merchant/Flexipay EMI. Digital gaming, tolls and government spends excluded since Apr 2026.",
+ src:"https://www.sbicard.com/sbi-card-en/assets/docs/pdf/cashback-revised.pdf"},
+{id:"swiggyhdfc",n:"Swiggy HDFC (original)",b:"HDFC Bank · Mastercard",fee:500,feeT:"₹500 + taxes, waived at ₹2L spend",fx:"—",conf:"Verified",closed:true,
+ r:{swiggy:10,amazon:5,flip:5,elec:5,cabs:5,travel:5,util:1,other:1,offline:1,quick:1,zomato:1},cap:1500,capT:"₹1,500 / cycle on 10% and 5% (reported)",
+ hl:"10% on Swiggy food, Instamart, Dineout; 5% on Amazon, Flipkart and 100s of online merchants (Uber, Reliance Retail, Cleartrip on HDFC’s list); 1% other.",
+ w:"Closed to new applicants (replaced by Ornge and BLCK from Feb 2026); existing holders keep benefits, so closing is irreversible. A ₹249 minimum per Swiggy order for 10% is reported but not confirmed on HDFC’s pages. Zomato not on the 5% list.",
+ src:"https://www.hdfc.bank.in/ps/credit-cards-in-india/swiggy-credit-card-offers"},
+{id:"ornge",n:"Swiggy Ornge HDFC",b:"HDFC Bank · Mastercard",fee:500,feeT:"₹500 + taxes (waiver ≈₹1.5L, reported)",fx:"—",conf:"Verified",
+ r:{swiggy:5,amazon:5,flip:5,elec:5,cabs:5,travel:5,util:1,other:1,offline:1,quick:1,zomato:1},cap:1500,capT:"₹1,500 / cycle on 5%; ₹1,000 on 1%",
+ hl:"5% on Swiggy food, Instamart, Dineout and on select online merchants (apparel, pharmacy, electronics, travel, cabs, Amazon, Flipkart). 1% other.",
+ w:"Excludes Swiggy Money wallet, liquor. 1% category excludes fuel, rent, govt, EMI, gaming, education, gift cards, wallet, jewellery.",
+ src:"https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdfs/Combined_TnCs_Ornge_and_BLCK.pdf"},
+{id:"blck",n:"Swiggy BLCK HDFC",b:"HDFC Bank · Mastercard",fee:1000,feeT:"₹1,000 + taxes",fx:"—",conf:"Partial",
+ r:{swiggy:10,amazon:5,flip:5,elec:5,cabs:5,travel:5,util:1,other:1,offline:1,quick:1,zomato:1},cap:1500,capT:"₹1,500 / cycle (reported)",
+ hl:"Premium Swiggy variant: 10% on Swiggy food, Instamart, Dineout; 5% online; 1% other. Up to ₹48,000/year per launch coverage.",
+ w:"Fee and caps from Swiggy page and aggregators; HDFC terms exist in the same PDF but not fully re-read. Check before applying.",
+ src:"https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdfs/Combined_TnCs_Ornge_and_BLCK.pdf"},
+{id:"millennia",n:"HDFC Millennia",b:"HDFC Bank · Mastercard/Visa",fee:1000,feeT:"₹1,000 + taxes, waived at ₹1L spend",fx:"—",conf:"Verified",
+ r:{amazon:5,flip:5,swiggy:5,zomato:5,util:0,other:1,offline:1,quick:1,elec:1,cabs:1,travel:1},cap:1000,capT:"≈₹1,000 / month on 5% (reported)",
+ hl:"5% on Amazon, Flipkart, Myntra, Swiggy, Zomato and more; 1% on other spends; ₹1,000 voucher on ₹1L spend per quarter.",
+ w:"Monthly cap on the 5% bucket per aggregators; utilities, fuel, rent, wallet excluded from cashback. Meesho not listed.",
+ src:"https://www.hdfc.bank.in/credit-cards/millennia-credit-card"},
+{id:"pixel",n:"HDFC Pixel Go",b:"HDFC Bank · Mastercard",fee:250,feeT:"₹250 + taxes; waived at ₹50k/yr spend",fx:"—",conf:"Verified",
+ r:{other:1,offline:1,amazon:1,flip:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},
+ hl:"1% cashback on eligible spends, 5% on SmartBuy portal. Customisable, online-first card.",
+ w:"Only useful for SmartBuy offers; no category beats the cards above.",
+ src:"https://www.hdfc.bank.in/credit-cards/pixel-go-credit-card"},
+{id:"flipaxis",n:"Flipkart Axis",b:"Axis Bank · Mastercard",fee:500,feeT:"₹500 from year 2; waived at ₹3.5L (Axis page) / ₹2L (Flipkart FAQ)",fx:"—",conf:"Partial",
+ r:{flip:5,other:1,offline:1,amazon:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},cap:1333,capT:"≈₹4,000 / quarter (reported)",
+ hl:"5% on Flipkart (7.5% Myntra per several sources), capped per quarter; 1% elsewhere.",
+ w:"Rates on Swiggy/Uber partners could not be confirmed, so counted at 1%. Domestic lounge access stopped Jun 2025. Tolls stop earning, gift cards separate (Aug 2026, reported).",
+ src:"https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card"},
+{id:"ace",n:"Axis Ace",b:"Axis Bank · Visa",fee:499,feeT:"₹499–500, waived at ₹2L spend",fx:"—",conf:"Partial",
+ r:{util:5,swiggy:4,zomato:4,other:1.5,offline:1.5,amazon:1.5,flip:1.5,quick:1.5,elec:1.5,cabs:1.5,travel:1.5},cap:500,capT:"₹500 / month shared on 5% and 4%",
+ hl:"5% on bills and recharges via Google Pay, 4% on Swiggy, Zomato, Ola, base 1.5%.",
+ w:"Axis’s page lists 2% base while reviews say 1.5% (conservative figure used). 5% works only through Google Pay on Android. Fee sources differ.",
+ src:"https://www.axis.bank.in/cards/credit-card/axis-bank-ace-credit-card"},
+{id:"tiger",n:"IndusInd Tiger",b:"IndusInd Bank · Visa/RuPay",fee:0,feeT:"Lifetime free",fx:"≈1.5% (unconfirmed)",conf:"Partial",
+ r:{other:1.2,offline:1.2,amazon:1.2,flip:1.2,swiggy:1.2,zomato:1.2,quick:1.2,elec:1.2,cabs:1.2,travel:1.2,util:1.2},est:true,
+ hl:"Reward points on every ₹100 with spend-slab multipliers; about 1.2% effective on the first ₹1L a year. Seasonal offers (Reliance Digital, Zepto, Blinkit, MakeMyTrip).",
+ w:"Points value ≈₹0.40; cash redemption capped at 5,000 points a month. Effective rate is an estimate.",
+ src:"https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html"},
+{id:"jupiter",n:"Jupiter Edge+",b:"CSB Bank · RuPay",fee:null,feeT:"Check in app",fx:"—",conf:"Partial",
+ r:{other:1,offline:1,amazon:1,flip:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},est:true,
+ hl:"Category-tiered rewards; RuPay so it works on UPI.",
+ w:"Terms and caps not re-checked; 1% used as a placeholder.",src:""},
+{id:"eterna",n:"BoB Eterna",b:"Bank of Baroda",fee:null,feeT:"Check",fx:"—",conf:"Partial",
+ r:{other:1,offline:1,amazon:1,flip:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},est:true,
+ hl:"Premium BoB card with category rewards and travel perks.",
+ w:"Terms not re-checked; fee waiver threshold unknown; 1% used as a placeholder.",src:""},
+{id:"eternaadd",n:"BoB Eterna add-on",b:"Bank of Baroda",fee:null,feeT:"Check",fx:"—",conf:"Partial",addon:true,
+ r:{other:1,offline:1,amazon:1,flip:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},est:true,
+ hl:"Shares the primary card’s limit.",w:"Usually no separate rewards upside.",src:""},
+{id:"coral",n:"ICICI Coral",b:"ICICI Bank · Visa/Mastercard/RuPay",fee:500,feeT:"₹500 joining + ₹500 annual + GST; waived at ₹1.5L",fx:"3.5%",conf:"Verified",
+ r:{other:.5,offline:.5,amazon:.5,flip:.5,swiggy:.5,zomato:.5,quick:.5,elec:.5,cabs:.5,travel:.5,util:.5},est:true,
+ hl:"Entry card: reward points (about 0.5%), airport lounge and movie offers.",
+ w:"Fees and forex read on ICICI’s page; reward rate is from reviews. BookMyShow offer tied to quarterly spend.",
+ src:"https://www.icici.bank.in/personal-banking/cards/credit-card/coral-credit-card"},
+{id:"neo",n:"Axis Neo",b:"Axis Bank · Visa",fee:null,feeT:"Check",fx:"—",conf:"Partial",
+ r:{other:1,offline:1,amazon:1,flip:1,swiggy:1,zomato:1,quick:1,elec:1,cabs:1,travel:1,util:1},est:true,
+ hl:"Offer-led card (dining and entertainment discounts).",
+ w:"Weak for your categories; 1% used as a placeholder.",src:"https://www.axis.bank.in/cards/credit-card"}
+];
+const CH=[
+"SBI Cashback caps: ₹2,000 online and ₹2,000 offline per statement cycle, ₹4,000 total (SBI’s Apr 2026 notice). Digital gaming, tolls and government spends are newly excluded, on top of utilities, insurance, fuel, rent, wallet, education, jewellery and railways.",
+"Swiggy HDFC: HDFC’s site still shows 10% on Swiggy and 5% on Amazon, Flipkart and 100s of merchants. Uber and Reliance Retail are on the 5% list. Zomato is not, so it was moved to 1%. The ₹249 minimum order is unconfirmed on HDFC’s pages and flagged. New variants Ornge (5% on Swiggy) and BLCK (10%) are added.",
+"Amazon Pay ICICI: ICICI’s page confirms no joining or annual fee, 1.99% forex, 1% base, late fee ₹100–1,300. The 2% partner / bill-pay rate is from reviews and the card’s terms.",
+"ICICI Coral: joining ₹500 and annual ₹500 + GST (waived at ₹1.5L), forex 3.5%, now shown from ICICI’s page.",
+"Meesho is not on the HDFC Millennia or Swiggy 5% lists; Flipkart and Myntra are.",
+"New selectable cards: Swiggy Ornge, Swiggy BLCK, HDFC Millennia, HDFC Pixel Go, Flipkart Axis, Axis Ace."];
+const SR=[["SBI Cashback revision notice (PDF)","https://www.sbicard.com/sbi-card-en/assets/docs/pdf/cashback-revised.pdf"],
+["ICICI Amazon Pay card page","https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card/index"],
+["HDFC Swiggy cards (Ornge/BLCK terms, PDF)","https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdfs/Combined_TnCs_Ornge_and_BLCK.pdf"],
+["HDFC Swiggy card offers page","https://www.hdfc.bank.in/ps/credit-cards-in-india/swiggy-credit-card-offers"],
+["HDFC Millennia","https://www.hdfc.bank.in/credit-cards/millennia-credit-card"],
+["HDFC Pixel Go","https://www.hdfc.bank.in/credit-cards/pixel-go-credit-card"],
+["ICICI Coral","https://www.icici.bank.in/personal-banking/cards/credit-card/coral-credit-card"],
+["Axis Ace / Flipkart Axis (search listing; official page did not load in full)","https://www.axis.bank.in/cards/credit-card/axis-bank-ace-credit-card"]];
+
+let S={held:["amzicici","sbi","swiggyhdfc","tiger","jupiter","eterna","eternaadd","coral","neo"],cons:[],spend:{...DEF},theme:null,tab:0};
+const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const rate=(c,k)=>k=="gold"?0:(c.r[k]??c.r.other??0);
+const fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function ranked(set,k){return set.map(id=>byId[id]).sort((a,b)=>rate(b,k)-rate(a,k)||(a.fee??1e5)-(b.fee??1e5))}
+function alloc(set){
+ const used={},spendBy={},rows=[];
+ const order=CATS.map(c=>c[0]).sort((a,b)=>(S.spend[b]||0)*Math.max(0,...set.map(i=>rate(byId[i],b)))-(S.spend[a]||0)*Math.max(0,...set.map(i=>rate(byId[i],a))));
+ let total=0;
+ for(const k of order){
+  let left=+S.spend[k]||0;const parts=[];
+  for(const c of ranked(set,k)){
+   if(left<=0)break;const r=rate(c,k);if(r<=0)break;
+   const boosted=c.cap&&r>(c.r.offline??1);let sp=left;
+   if(boosted){const rem=c.cap-(used[c.id]||0);if(rem<=0)continue;sp=Math.min(left,rem/(r/100))}
+   const rw=sp*r/100;used[c.id]=(used[c.id]||0)+(boosted?rw:0);spendBy[c.id]=(spendBy[c.id]||0)+rw;
+   parts.push({c,sp,rw,r});left-=sp;total+=rw;
+  }
+  rows.push({k,parts,left});
+ }
+ return{total,rows,reward:spendBy};
+}
+const all=()=>[...new Set([...S.held,...S.cons])];
+function renderCat(){
+ const set=all();let h="<tr><th>Category</th><th>Best card</th><th>Rate</th><th>Backup</th><th>Cap / check</th></tr>";
+ CATS.forEach(([k,l,e])=>{
+  const rk=ranked(set,k),b=rk[0],bk=rk[1],r=b?rate(b,k):0;
+  const nw=c=>c&&!S.held.includes(c.id)?" <span class='tag'>new</span>":"";
+  h+="<tr><td><b>"+esc(l)+"</b><div class='v'>"+esc(e)+"</div></td>"+
+   (b&&r>0?"<td><b>"+esc(b.n)+"</b>"+nw(b)+"</td><td class='n'><b>"+r+"%</b></td>":"<td>No cashback card fits</td><td class='n'>0%</td>")+
+   "<td>"+(bk&&rate(bk,k)>0?esc(bk.n)+" "+rate(bk,k)+"%"+nw(bk):"—")+"</td><td>"+
+   (k=="gold"?"Jewellery excluded on SBI and most cards; use any card offer":b&&b.capT&&rate(b,k)>(b.r.offline??1)?esc(b.capT):"No special cap")+"</td></tr>";
+ });
+ document.getElementById("cat").innerHTML=h;
+}
+function renderCards(){
+ document.getElementById("cards").innerHTML=CARDS.map(c=>{
+  const held=S.held.includes(c.id),cons=S.cons.includes(c.id);
+  return "<div class='cd"+(held?" held":"")+"'><h3>"+esc(c.n)+"</h3><div class='bk'>"+esc(c.b)+" · <span class='tag'>"+c.conf+"</span>"+(c.est?" <span class='tag'>est.</span>":"")+(c.closed?" <span class='tag'>closed to new</span>":"")+"</div>"+
+  "<dl><dt>Fee</dt><dd>"+esc(c.feeT)+(c.fx!="—"?" · forex "+esc(c.fx):"")+"</dd><dt>Benefit</dt><dd>"+esc(c.hl)+"</dd><dt>Watch-outs</dt><dd>"+esc(c.w)+"</dd></dl>"+
+  (c.src?"<a href='"+c.src+"' target='_blank' rel='noopener' class='v'>Source ↗</a>":"")+
+  "<div class='act'><button data-h='"+c.id+"' class='"+(held?"on":"")+"'>"+(held?"✓ I have it":"I have it")+"</button><button data-c='"+c.id+"' class='"+(cons?"on":"")+"'>"+(cons?"✓ Considering":"Consider")+"</button></div></div>"}).join("");
+ document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{tog(S.held,b.dataset.h);S.cons=S.cons.filter(x=>x!=b.dataset.h);renderAll()});
+ document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{tog(S.cons,b.dataset.c);S.held=S.held.filter(x=>x!=b.dataset.c);renderAll()});
+}
+function tog(a,x){const i=a.indexOf(x);i<0?a.push(x):a.splice(i,1)}
+function renderVerdict(){
+ const A=alloc(S.held);let h="<tr><th>Card</th><th>Verdict</th><th>Est. reward / mo</th><th>Why</th></tr>";
+ S.held.map(i=>byId[i]).forEach(c=>{
+  const rw=A.reward[c.id]||0;let v,w;
+  if(c.addon){v="CLOSE";w="Overlaps with the main card and adds no separate benefit."}
+  else if(c.closed){v="KEEP";w="Closed to new applicants, so closing is irreversible. "+(rw>0?"Also wins categories for you.":"Ask for a fee waiver instead.")}
+  else if(rw>0&&(c.fee===0||rw*12>(c.fee||0))){v="KEEP";w="Wins at least one of your categories and pays back its fee."}
+  else if(c.fee===0||c.fee==null){v="REVIEW";w=c.fee===0?"Free: keep for credit age; no category where it beats your other cards.":"Fee unknown: keep only if free or waived and it beats 1.5% in your categories."}
+  else{v="CLOSE";w="Fee "+fmt(c.fee)+"/yr is more than what it adds. Ask for a free downgrade if it is your oldest card."}
+  h+="<tr><td><b>"+esc(c.n)+"</b></td><td><span class='tag "+v+"'>"+v+"</span></td><td class='n'>"+fmt(rw)+"</td><td>"+esc(w)+"</td></tr>"});
+ document.getElementById("verdict").innerHTML=h;
+}
+function renderEst(){
+ const A=alloc(S.held),B=alloc(all());
+ let h="<tr><th>Category</th><th>Spend / month</th><th>Card(s) used</th><th>Reward</th></tr>";
+ CATS.forEach(([k,l])=>{
+  const row=B.rows.find(r=>r.k==k);
+  h+="<tr><td><b>"+esc(l)+"</b></td><td><input type='number' min='0' step='500' data-k='"+k+"' value='"+(S.spend[k]||0)+"' aria-label='"+esc(l)+" spend'></td><td>"+
+  (row.parts.length?row.parts.map(p=>esc(p.c.n)+" "+p.r+"%"+(row.parts.length>1?" ("+fmt(p.sp)+")":"")).join("<br>"):"—")+"</td><td class='n'>"+fmt(row.parts.reduce((s,p)=>s+p.rw,0))+"</td></tr>"});
+ h+="<tr><td colspan='3'><b>Total with your cards only</b></td><td class='n tot'>"+fmt(A.total)+"</td></tr>";
+ if(S.cons.length)h+="<tr><td colspan='3'><b>Total with considered cards added</b> <span class='v'>(+"+fmt(B.total-A.total)+"/mo, "+fmt((B.total-A.total)*12)+"/yr)</span></td><td class='n tot'>"+fmt(B.total)+"</td></tr>";
+ document.getElementById("est").innerHTML=h;
+ document.querySelectorAll("#est input").forEach(i=>i.onchange=()=>{S.spend[i.dataset.k]=Math.max(0,+i.value||0);renderCat();renderVerdict();renderEst();snap()});
+}
+function renderAll(){renderCat();renderCards();renderVerdict();renderEst();snap()}
+function snap(){try{window.claude?.hot?.snapshot(()=>S)}catch(e){}try{localStorage.setItem("ccp",JSON.stringify(S))}catch(e){}}
+function setTheme(t){S.theme=t;document.documentElement.dataset.theme=t}
+const TABS=["Best by category","Cards","Keep or close","Monthly estimate","Changes & sources"];
+function show(i){S.tab=i;document.querySelectorAll("section").forEach((s,j)=>s.classList.toggle("on",i==j));document.querySelectorAll("#tabs button.t").forEach((b,j)=>b.classList.toggle("on",i==j))}
+function build(){
+ const nv=document.getElementById("tabs");
+ TABS.forEach((n,i)=>{const b=document.createElement("button");b.className="t";b.textContent=n;b.onclick=()=>{show(i);snap()};nv.appendChild(b)});
+ const cp=document.createElement("button");cp.className="sp";cp.textContent="Copy for Google Sheets";
+ cp.onclick=()=>{const tsv=[["Card","Bank","Fee","Forex","Benefit","Watch-outs","Confidence"],...CARDS.map(c=>[c.n,c.b,c.feeT,c.fx,c.hl,c.w,c.conf])].map(r=>r.join("\t")).join("\n");
+  try{navigator.clipboard.writeText(tsv).then(()=>cp.textContent="Copied, paste in Sheets").catch(()=>{})}catch(e){}
+  const t=document.createElement("textarea");t.value=tsv;document.body.appendChild(t);t.select();try{document.execCommand("copy");cp.textContent="Copied, paste in Sheets"}catch(e){}t.remove()};
+ nv.appendChild(cp);
+ document.getElementById("chg").innerHTML=CH.map(x=>"<li>"+esc(x)+"</li>").join("");
+ document.getElementById("srcs").innerHTML=SR.map(([n,u])=>"<li><a style='color:inherit' target='_blank' rel='noopener' href='"+u+"'>"+esc(n)+"</a></li>").join("");
+ document.getElementById("theme").onclick=()=>{setTheme(document.documentElement.dataset.theme=="dark"?"light":"dark");snap()};
+}
+function start(d){
+ let s=d&&d.held?d:null;
+ if(!s){try{s=JSON.parse(localStorage.getItem("ccp"))}catch(e){}}
+ if(s&&s.held){S={...S,...s,spend:{...DEF,...(s.spend||{})}}}
+ setTheme(S.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+ build();renderAll();show(S.tab||0);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script></body></html>
