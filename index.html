@@ -43,12 +43,33 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cd a{color:var(--fg)}
 input[type=number]{font:inherit;width:110px;padding:5px 8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;text-align:right}
 .tot{font-size:18px;font-weight:700}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0}
+.frm label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.frm select,.frm input{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;text-align:left}
+details{border:1px solid var(--line);padding:10px 12px;margin:10px 0}
+details summary{cursor:pointer}
+.us{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}
+.us label{font-size:13px;display:flex;flex-direction:column;gap:3px}
+.us input{width:100%;text-align:left}
+.rw{border:1px solid var(--line);padding:10px 12px;margin:8px 0}
+.rw.top{border-width:3px;padding:8px 10px}
+.rw .hd{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.bar{height:6px;background:var(--soft);border:1px solid var(--line);margin:6px 0}
+.bar i{display:block;height:100%;background:var(--fg)}
+.rw .v{font-size:13px}
 .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}
 </style></head><body><main>
 <header><div><h1>Credit card planner</h1>
 <p class="sub">India · rates checked 17 Dec 2026 against issuer pages where reachable. Tap cards to mark <b>I have it</b> or <b>Consider</b>; every tab updates.</p></div>
 <button id="theme" aria-label="Toggle black and white theme">◐ Theme</button></header>
 <nav id="tabs"></nav>
+<section id="tB"><div class="frm">
+<label>Merchant / website<select id="bm"></select></label>
+<label>Mode<select id="bmode"><option value="on">Online</option><option value="off">Offline (in store)</option></select></label>
+<label>Amount (₹)<input id="bamt" type="number" min="0" step="100"></label></div>
+<details><summary>This month so far (caps)</summary><p class="v">Enter the cashback already earned this statement cycle on capped cards, so remaining cap room is used.</p><div class="us" id="bus"></div></details>
+<div id="bout"></div>
+<p class="v">Ranks cards marked I have it or Consider. Rewards include each card’s cap room and fall back to its base rate beyond it. Check the Cards tab for caveats on each card.</p></section>
 <section id="t0"><div class="lg"><span>Showing: your cards + considered cards (<b>new</b>)</span></div><div class="wrap"><table id="cat"></table></div>
 <div class="note">Cashback is usually not paid on merchant EMI, wallet or gift-card loads, utilities (on SBI), rent, fuel, jewellery or gold. Rates are the headline rate; monthly caps apply (see Cap column and Estimate tab). Amazon Pay wallet loads of ₹5,000+ carry a 1% fee, so paying bills inside Amazon Pay is better than buying gift cards first.</div></section>
 <section id="t1"><div id="cards" class="grid"></div>
@@ -164,7 +185,19 @@ const SR=[["SBI Cashback revision notice (PDF)","https://www.sbicard.com/sbi-car
 ["ICICI Coral","https://www.icici.bank.in/personal-banking/cards/credit-card/coral-credit-card"],
 ["Axis Ace / Flipkart Axis (search listing; official page did not load in full)","https://www.axis.bank.in/cards/credit-card/axis-bank-ace-credit-card"]];
 
-let S={held:["amzicici","sbi","swiggyhdfc","tiger","jupiter","eterna","eternaadd","coral","neo"],cons:[],spend:{...DEF},theme:null,tab:0};
+const MER=[
+["amazon","Amazon","amazon"],["flipkart","Flipkart","flip"],["myntra","Myntra","flip",{flipaxis:7.5}],
+["meesho","Meesho","flip",{millennia:"o",swiggyhdfc:"o",ornge:"o",blck:"o"}],
+["swiggy","Swiggy food / Instamart / Dineout","swiggy"],["zomato","Zomato","zomato"],
+["zepto","Zepto / Blinkit","quick"],["croma","Croma / Reliance Digital / Vijay Sales","elec"],
+["uber","Uber","cabs"],["ola","Ola","cabs",{ace:4}],
+["flight","Flights / hotels / Cleartrip / MakeMyTrip","travel"],
+["bus","Bus / train via Amazon Pay app","travel"],
+["irctc","Train: IRCTC direct","travel",{sbi:0,amzicici:"o",swiggyhdfc:"o",ornge:"o",blck:"o"}],
+["bills","Electricity / mobile / utility bills","util"],
+["gold","Gold coin / jewellery (Tanishq)","gold"],
+["oon","Any other website","other"],["ooff","Any other shop","offline"]];
+let S={bm:"amazon",bmode:"on",bamt:5000,used:{},held:["amzicici","sbi","swiggyhdfc","tiger","jupiter","eterna","eternaadd","coral","neo"],cons:[],spend:{...DEF},theme:null,tab:0};
 const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
 const rate=(c,k)=>k=="gold"?0:(c.r[k]??c.r.other??0);
 const fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN");
@@ -235,10 +268,29 @@ function renderEst(){
  document.getElementById("est").innerHTML=h;
  document.querySelectorAll("#est input").forEach(i=>i.onchange=()=>{S.spend[i.dataset.k]=Math.max(0,+i.value||0);renderCat();renderVerdict();renderEst();snap()});
 }
-function renderAll(){renderCat();renderCards();renderVerdict();renderEst();snap()}
+function renderBest(){
+ const m=MER.find(x=>x[0]==S.bm)||MER[0],amt=+S.bamt||0,off=S.bmode=="off",set=all();
+ const out=set.map(id=>{
+  const c=byId[id],base=c.r.offline??1;
+  let r=off?(m[2]=="gold"?0:base):rate(c,m[2]);
+  const o=off?undefined:m[3]&&m[3][id];if(o!==undefined)r=o=="o"?(c.r.other??base):o;
+  const boosted=c.cap&&r>base,rem=boosted?Math.max(0,c.cap-(+S.used[id]||0)):null;
+  let rw,note;
+  if(r<=0){rw=0;note=m[2]=="gold"?"Excluded: no cashback on jewellery/gold":"No cashback on this spend"}
+  else if(boosted){const sp=Math.min(amt,rem/(r/100));rw=sp*r/100+(amt-sp)*base/100;
+   note=r+"% · "+fmt(rem)+" cap room left"+(sp<amt?"; rest at "+base+"%":"")}
+  else{rw=amt*r/100;note=r+"%"+(c.capT&&!boosted&&c.cap?"":"")+" · "+(off?"offline base rate":"no special cap")}
+  return{c,rw,eff:amt?rw/amt*100:r,note,r}}).sort((a,b)=>b.rw-a.rw||(a.c.fee??1e5)-(b.c.fee??1e5));
+ const mx=Math.max(1,...out.map(x=>x.rw));
+ document.getElementById("bout").innerHTML=out.length?out.map((x,i)=>"<div class='rw"+(i==0&&x.rw>0?" top":"")+"'><div class='hd'><span>"+esc(x.c.n)+(S.held.includes(x.c.id)?"":" <span class='tag'>not yet held</span>")+"</span><span>"+fmt(x.rw)+" · "+x.eff.toFixed(1)+"%</span></div><div class='bar'><i style='width:"+(x.rw/mx*100)+"%'></i></div><div class='v'>"+esc(x.note)+(x.c.conf=="Partial"||x.c.est?" · unverified rate":"")+"</div></div>").join(""):"<p>Select cards on the Cards tab first.</p>";
+ const capd=set.map(i=>byId[i]).filter(c=>c.cap);
+ document.getElementById("bus").innerHTML=capd.map(c=>"<label>"+esc(c.n)+" earned so far (cap "+fmt(c.cap)+")<input type='number' min='0' data-u='"+c.id+"' value='"+(S.used[c.id]||0)+"'></label>").join("")||"<span class='v'>No capped cards selected.</span>";
+ document.querySelectorAll("#bus input").forEach(i=>i.onchange=()=>{S.used[i.dataset.u]=Math.max(0,+i.value||0);renderBest();snap()});
+}
+function renderAll(){renderBest();renderCat();renderCards();renderVerdict();renderEst();snap()}
 function snap(){try{window.claude?.hot?.snapshot(()=>S)}catch(e){}try{localStorage.setItem("ccp",JSON.stringify(S))}catch(e){}}
 function setTheme(t){S.theme=t;document.documentElement.dataset.theme=t}
-const TABS=["Best by category","Cards","Keep or close","Monthly estimate","Changes & sources"];
+const TABS=["Best card","Best by category","Cards","Keep or close","Monthly estimate","Changes & sources"];
 function show(i){S.tab=i;document.querySelectorAll("section").forEach((s,j)=>s.classList.toggle("on",i==j));document.querySelectorAll("#tabs button.t").forEach((b,j)=>b.classList.toggle("on",i==j))}
 function build(){
  const nv=document.getElementById("tabs");
@@ -257,7 +309,13 @@ function start(d){
  if(!s){try{s=JSON.parse(localStorage.getItem("ccp"))}catch(e){}}
  if(s&&s.held){S={...S,...s,spend:{...DEF,...(s.spend||{})}}}
  setTheme(S.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
- build();renderAll();show(S.tab||0);
+ build();
+ const bm=document.getElementById('bm');bm.innerHTML=MER.map(x=>"<option value='"+x[0]+"'>"+esc(x[1])+"</option>").join('');
+ bm.value=S.bm;document.getElementById('bmode').value=S.bmode;document.getElementById('bamt').value=S.bamt;
+ bm.onchange=()=>{S.bm=bm.value;renderBest();snap()};
+ document.getElementById('bmode').onchange=e=>{S.bmode=e.target.value;renderBest();snap()};
+ document.getElementById('bamt').oninput=e=>{S.bamt=Math.max(0,+e.target.value||0);renderBest();snap()};
+ renderAll();show(S.tab||0);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script></body></html>
