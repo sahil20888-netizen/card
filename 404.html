@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Alpha Diary has moved</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://alphadiaryofficial.github.io/">
+<style>body{font-family:system-ui,Arial,sans-serif;background:#f6f5fb;color:#25213f;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px}
+.c{background:#fff;border-radius:20px;padding:28px 24px;max-width:440px;box-shadow:0 4px 20px rgba(60,50,120,.08)}a,button{font:inherit}
+.b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:14px;margin-top:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.p{background:#5b4bd5;color:#fff}.s{background:#ece7ff;color:#3b2fa8}p{color:#6b6788}</style>
+</head><body><div class="c">
+<h1>Alpha Diary has moved</h1>
+<p id="msg">The journal now lives at <b>alphadiaryofficial.github.io</b>. Taking you there…</p>
+<div id="keep" hidden>
+ <p>Your journal on this phone or computer was saved at the old address: <b id="cnt"></b>. Download it, then restore it at the new address with <b>Settings → Backup &amp; restore → Restore from backup</b>.</p>
+ <button class="b p" id="dl">1. Download my journal</button>
+ <a class="b s" id="go" href="https://alphadiaryofficial.github.io/">2. Open the new Alpha Diary</a>
+ <p style="font-size:13px">If you use cloud sync, just sign in at the new address: your journal is already there.</p>
+</div></div>
+<script>
+var to='https://alphadiaryofficial.github.io/'+location.pathname.replace(/^\/card\/?/,'').replace(/^index\.html$/,'')+location.search+location.hash;
+document.getElementById('go').href=to;
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});
+var raw=null,S=null;try{raw=localStorage.getItem('pj.state.v1');S=raw&&JSON.parse(raw)}catch(e){}
+var ports=S&&(S.ports||[]),trades=ports?ports.reduce(function(a,p){return a+((p.trades||[]).length)},0):0;
+if(S&&!S.sample&&trades){
+  document.getElementById('msg').hidden=true;document.getElementById('keep').hidden=false;
+  document.getElementById('cnt').textContent=ports.length+' portfolio'+(ports.length>1?'s':'')+', '+trades+' trade'+(trades>1?'s':'');
+  document.getElementById('dl').onclick=function(){
+    var d=new Date().toISOString().slice(0,10),v=JSON.parse(raw);v.backup={app:'alpha-diary',saved:new Date().toISOString(),movedFrom:location.host};
+    var b=new Blob([JSON.stringify(v,null,1)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download='alpha-diary-backup-'+d+'.json';document.body.appendChild(a);a.click();a.remove();
+    this.textContent='✓ Downloaded';};
+}else location.replace(to);
+</script>
+</body></html>
