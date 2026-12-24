@@ -4,7 +4,7 @@ import json
 import pathlib
 import sys
 
-from . import build, model, reading, report, screener
+from . import build, log, model, reading, report, screener
 
 
 def write(path, c):
@@ -37,6 +37,9 @@ def main():
     v.add_argument("--docs", help="folder of .txt filings to check quotes against")
     v.add_argument("--out", default="out")
     v.add_argument("--no-pdf", action="store_true")
+    v.add_argument("--no-log", action="store_true", help="a trial run: leave it out of the log")
+    s = sub.add_parser("score", help="check logged valuations against what happened")
+    s.add_argument("--out", default="out")
     b = sub.add_parser("backtest", help="test the targets on past years")
     b.add_argument("--stocks", type=int, default=240)
     b.add_argument("--collect", action="store_true", help="download the data first; can be stopped and resumed")
@@ -45,6 +48,12 @@ def main():
     if a.cmd == "backtest":
         from . import backtest
         return backtest.main(a.stocks, a.collect, a.out)
+    if a.cmd == "score":
+        text = log.report(log.read())
+        path = pathlib.Path(a.out) / "LOG.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return print(text)
     if a.cmd == "fetch":
         sym = a.symbol.upper()
         path = pathlib.Path(a.dir) / f"{sym}.json"
@@ -86,6 +95,8 @@ def main():
     for x in r["checks"]:
         print("check:", x)
     print("report:", out)
+    if not a.no_log and "calibration" not in c.get("source", ""):
+        print("logged in" if log.add(r) else "already in", log.PATH)
 
 
 if __name__ == "__main__":

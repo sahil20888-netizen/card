@@ -150,6 +150,60 @@ class Backtest(unittest.TestCase):
         self.assertGreater(s["fifths"][4]["excess"][0], .3)
 
 
+class Log(unittest.TestCase):
+    def e(self, sym="A", on="2026-01-10", logged=None, **k):
+        return {**dict(symbol=sym, valued_on=on, price_date=on, logged=(logged or on) + "T10:00:00+00:00", price=100, target=120, p10=70, p25=90,
+                       p75=150, p90=180, loss=.3, guidance=1, peers=True, price_warning=False), **k}
+
+    def test_what_counts_is_fixed_in_advance(self):
+        from valuer import log
+        es = [self.e(target=110), self.e(target=120), self.e(on="2026-02-20"), self.e(on="2026-05-01"), self.e("B", logged="2026-06-01"),
+              self.e("C", target=None), self.e("D", price_warning=True)]
+        yes, no = log.sort_out(es)
+        self.assertEqual([(x["symbol"], x["valued_on"], x["target"]) for x in yes], [("A", "2026-01-10", 120), ("A", "2026-05-01", 120)])
+        self.assertEqual(len(no), 5)
+
+    def test_scores_only_what_is_due_and_keeps_the_vanished_in_sight(self):
+        import datetime as dt
+        from valuer import log
+        asked = {}
+
+        def fetch(sym, start, day):
+            asked[sym] = day.isoformat()
+            return {"A": 60, "B": 125, "W": 101, "GONE": None}[sym], None
+        es = [self.e(), self.e("B", guidance=0), self.e("W", "2026-12-01"), self.e("GONE")]
+        t = log.report(es, dt.date(2027, 2, 1), fetch)
+        self.assertIn("4 logged: 2 scored, 1 waiting, 1 due but with no price, 0 not counted", t)
+        self.assertEqual((asked["A"], asked["W"]), ("2027-01-10", "2027-02-01"))
+        self.assertIn("| All | 2 | 0.367 |", t)
+        self.assertIn("| 50% | 50% | 30% | 50% |", t)
+        self.assertIn("Too few", t)
+        self.assertIn("GONE, valued", t)
+
+    def test_split_after_the_valuation_is_undone(self):
+        import datetime as dt
+        from unittest import mock
+        from valuer import log
+        with mock.patch.object(log.nse, "last_trading", return_value=(dt.date(2027, 1, 8), {"A": 26, "^NIFTY50": 1})), \
+                mock.patch.object(log.nse, "adjusted_months", return_value=([], [("2026-01-05", 2), ("2026-08-03", 5)])):
+            self.assertEqual(log.price_on("A", dt.date(2026, 1, 9), dt.date(2027, 1, 10))[0], 130)
+
+    def test_added_once_and_never_rewritten(self):
+        import tempfile
+        from valuer import log
+        with tempfile.TemporaryDirectory() as t:
+            p = pathlib.Path(t) / "x" / "v.jsonl"
+            r = model.value(copy.deepcopy(CASE))
+            self.assertTrue(log.add(r, p))
+            first = p.read_text()
+            self.assertIsNone(log.add(r, p))
+            c = copy.deepcopy(CASE)
+            c["price"] = 500
+            log.add(model.value(c), p)
+            self.assertTrue(p.read_text().startswith(first))
+            self.assertEqual([x["price"] for x in log.read(p)], [483, 500])
+
+
 class Data(unittest.TestCase):
     def test_split_and_bonus_put_on_todays_basis(self):
         y = lambda *s: [dict(fy=2022 + i, shares=x) for i, x in enumerate(s)]

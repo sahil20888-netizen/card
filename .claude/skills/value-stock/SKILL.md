@@ -1,12 +1,14 @@
 ---
 name: value-stock
-description: Value an Indian listed company (NSE symbol) with this repository's own valuation engine and produce the PDF report. Use when the user asks for a valuation, fair value, target price or stock report using their engine, or types /value-stock SYMBOL.
+description: Value an Indian listed company (NSE symbol) with this repository's own valuation engine and produce the PDF report, or score the log of past valuations. Use when the user asks for a valuation, fair value, target price or stock report using their engine, or types /value-stock SYMBOL.
 ---
 
 # Value a stock
 
 The engine in `valuation-engine/` does all the arithmetic. You supply what needs reading and judgement, always with a
 quote. Never compute or adjust a fair value yourself, and never edit a figure just to move the answer.
+
+If the user asks how past valuations did, run `python3 -m valuer score`, report it plainly, and do nothing else below.
 
 Run everything from `valuation-engine/`. Field names: see `examples/intellect.json`.
 
@@ -38,8 +40,11 @@ Run everything from `valuation-engine/`. Field names: see `examples/intellect.js
    - Peers: set `weight` (0.5 or 2), `drop` or `keep` with a `why`, on business overlap, not on multiples.
    - Earnings: does the year hold a one-off, a cycle peak or a missing business?
    - Valuation: is the past range from the same business as today's?
-6. **Run** `python3 -m valuer value companies/SYMBOL.json --docs documents/SYMBOL`. Fix every quote it cannot find. Look
+6. **Run** `python3 -m valuer value companies/SYMBOL.json --docs documents/SYMBOL --no-log` until it is right. Fix every quote it cannot find. Look
    into every `check:` line; fix the input, or explain it to the user.
+   Then run it once without `--no-log`, and commit `log/valuations.jsonl`.
+   Pushing it to a public repository shows the world what the user is looking at: check
+   (`gh api repos/OWNER/REPO --jq .private`), and if it is public, ask before pushing, unless they have already agreed. Never edit or delete a logged line.
 7. **Look at the PDF**, then send it. In chat: price, fair value, target, chance of a loss, the one or two assumptions
    that matter most, and what was missing. If the value is withheld, give the reason and no number of your own. Say that
    back-tests found the target no better than today's price and that the range is the useful part. End by saying it is

@@ -39,6 +39,17 @@ your reading, opinions and peer choices.
 
 Results so far are in `BACKTEST.md`: the targets have shown no skill at picking stocks. Read that before acting on one.
 
+## Log
+
+Every `value` run is added to `log/valuations.jsonl` (use `--no-log` for a trial). A year on,
+
+    python3 -m valuer score
+
+shows whether the price landed in the range, whether the target beat today's price, and whether guidance or peers
+helped. Commit and push the log each time; it is only useful if it survives. In a
+public repository, that lets anyone see which stocks you value. What counts is fixed in advance: the day's last run,
+one per stock every 90 days, nothing logged over 7 days late. Never edit or delete a line.
+
 ## Tests
 
     python3 tests/test_engine.py -v
