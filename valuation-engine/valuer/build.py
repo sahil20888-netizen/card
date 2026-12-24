@@ -40,7 +40,6 @@ def complete(c, peers=(), day=None, years=10, prices=True, aliases=()):
     day = model.d(c["valued_on"])
     if prices:
         weekly = nse.panel(nse.fridays(day, 105))
-        monthly = nse.panel(nse.month_ends(day, years))
         wk, ix = nse.column(weekly, c["symbol"], aliases), nse.column(weekly, "^NIFTY50")
         if not wk:
             raise ValueError(f"No NSE price for {c['symbol']}")
@@ -49,11 +48,11 @@ def complete(c, peers=(), day=None, years=10, prices=True, aliases=()):
         b = trend.beta(wk, ix)
         if b:
             c.setdefault("beta", round(b, 2))
-        months = nse.column(monthly, c["symbol"], aliases)
+        months, events = monthly(c["symbol"], day, years, aliases)
     c["ratios"], c["trailing"] = ratios(c), ttm(c)
     if prices:
         ty = provisional(c)
-        h = history.series(c, months, ty)
+        h = history.series(c, months, ty, events)
         c["multiple_history"] = dict(pe=h["pe"], ev=h["ev"])
     rows, pe_h, ev_h = [], [], []
     old = {p["symbol"]: p for p in c.get("peers", [])}
@@ -70,7 +69,8 @@ def complete(c, peers=(), day=None, years=10, prices=True, aliases=()):
         row.update({k: old.get(p["symbol"], {}).get(k) for k in ("weight", "drop", "keep", "why") if k in old.get(p["symbol"], {})})
         rows.append(row)
         if prices:
-            s = history.series(p, nse.column(monthly, p["symbol"]))
+            pm, pe = monthly(p["symbol"], day, years)
+            s = history.series(p, pm, events=pe)
             pe_h.append(s["trailing_pe"])
             ev_h.append(s["trailing_ev"])
     if rows:
@@ -80,6 +80,19 @@ def complete(c, peers=(), day=None, years=10, prices=True, aliases=()):
             b, nb = history.premium(h["trailing_ev"], ev_h)
             c["premium"] = dict(pe=a, ev_ebitda=b, months=max(na, nb))
     return c
+
+
+def monthly(symbol, day, years, aliases=()):
+    """Adjusted month-ends and the splits and bonuses in them: Yahoo, or NSE's raw files with splits spotted by the fall."""
+    try:
+        got = nse.adjusted_months(symbol, day - dt.timedelta(days=int(365.25 * years)), day)
+        if got and got[0]:
+            return got
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    events = []
+    raw = nse.column(nse.panel(nse.month_ends(day, years)), symbol, aliases)
+    return trend.adjust(raw, events), sorted(events)
 
 
 def provisional(c):

@@ -37,7 +37,14 @@ def main():
     v.add_argument("--docs", help="folder of .txt filings to check quotes against")
     v.add_argument("--out", default="out")
     v.add_argument("--no-pdf", action="store_true")
+    b = sub.add_parser("backtest", help="test the targets on past years")
+    b.add_argument("--stocks", type=int, default=240)
+    b.add_argument("--collect", action="store_true", help="download the data first; can be stopped and resumed")
+    b.add_argument("--out", default="out")
     a = ap.parse_args()
+    if a.cmd == "backtest":
+        from . import backtest
+        return backtest.main(a.stocks, a.collect, a.out)
     if a.cmd == "fetch":
         sym = a.symbol.upper()
         path = pathlib.Path(a.dir) / f"{sym}.json"
@@ -81,4 +88,5 @@ def main():
     print("report:", out)
 
 
-main()
+if __name__ == "__main__":
+    main()

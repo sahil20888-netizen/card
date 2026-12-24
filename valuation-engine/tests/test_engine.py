@@ -110,11 +110,57 @@ class Rules(unittest.TestCase):
         self.assertEqual([g["metric"] for g in model.value(self.c)["guidance_used"]], ["revenue"])
 
 
+class Backtest(unittest.TestCase):
+    def rec(self):
+        import datetime as dt
+        annual = [dict(fy=y, revenue=100 * 1.1 ** i, ebitda=20 * 1.1 ** i, depreciation=2, pbt=18 * 1.1 ** i, tax=4 * 1.1 ** i,
+                       pat=14 * 1.1 ** i, equity=80, borrowings=5, cash=10, shares=10) for i, y in enumerate(range(2014, 2027))]
+        ends = [(dt.date(y + m // 12, m % 12 + 1, 1) - dt.timedelta(days=1)).isoformat() for y in range(2014, 2027) for m in range(1, 13)]
+        months = [(m, 20 * 1.008 ** i * (1 + .1 * ((i * 7) % 5 - 2))) for i, m in enumerate(ends) if "2014-04" <= m[:7] <= "2026-11"]
+        return dict(symbol="X", now="X", events=[], months=months, company=dict(annual=annual, quarters=[], shares=10, minority_share=0))
+
+    def test_nothing_after_the_date_changes_the_target(self):
+        import datetime as dt
+        from valuer import backtest
+        a, b = self.rec(), self.rec()
+        b["months"] = [(m, p if m <= "2021-06-30" else p * 9) for m, p in b["months"]]
+        for y in b["company"]["annual"]:
+            if y["fy"] > 2021:
+                y.update(revenue=9, ebitda=1, pat=-50, cash=900)
+        day = dt.date(2021, 6, 30)
+        x, y = (model.value(backtest.as_of(r, day), dict(runs=200)) for r in (a, b))
+        self.assertEqual(x["target"]["price"], y["target"]["price"])
+        self.assertNotEqual(backtest.later_price(a, day), backtest.later_price(b, day))
+
+    def test_scoring_knows_a_perfect_and_a_backward_forecast(self):
+        import random
+        from valuer import backtest
+        g = random.Random(2)
+        rows = []
+        for y in range(2018, 2024):
+            for i in range(50):
+                r = math.exp(g.gauss(.1, .3))
+                rows.append(dict(symbol=str(i), day=f"{y}-06-30", quarters=False, price=100, after=100 * r, target=100 * r, fair=100 / r, still=100,
+                                 p10=60 * r, p25=80 * r, p75=120 * r, p90=150 * r, loss=.1 if r > 1 else .9))
+        s = backtest.score(rows)
+        self.assertEqual(s["error"]["target"], 0)
+        self.assertAlmostEqual(min(s["ic"]["target"].values()), 1)
+        self.assertAlmostEqual(max(s["ic"]["fair"].values()), -1)
+        self.assertEqual([round(x[4], 2) for x in s["loss"]], [0, 1])
+        self.assertGreater(s["fifths"][4]["excess"][0], .3)
+
+
 class Data(unittest.TestCase):
-    def test_split_is_placed_at_the_month_it_shows(self):
-        annual = [dict(fy=2025, shares=10), dict(fy=2026, shares=20)]
-        months = [("2025-04-30", 100), ("2025-06-30", 104), ("2025-07-31", 51), ("2026-01-31", 55)]
-        self.assertEqual(list(history.shares_by_month(annual, months, 20).values()), [10, 10, 20, 20])
+    def test_split_and_bonus_put_on_todays_basis(self):
+        y = lambda *s: [dict(fy=2022 + i, shares=x) for i, x in enumerate(s)]
+        ev = [("2022-07-28", 10)]
+        # Tata Steel on Screener's page: counts already at today's face value, so the split must not be applied again
+        self.assertEqual(history.todays_basis(y(1221, 1221, 1247), ev, 1247), {2022: 1221, 2023: 1221, 2024: 1247})
+        # the same split in raw counts, and a bonus, both show as a jump
+        self.assertEqual(history.todays_basis(y(122.1, 1221), ev, 1247)[2022], 1221)
+        self.assertEqual(history.todays_basis(y(676, 676), [("2023-10-28", 2)], 1352), {2022: 1352, 2023: 1352})
+        # a small share issue in the year of a split is not mistaken for a bonus
+        self.assertEqual(history.todays_basis(y(100, 108), [("2022-09-01", 5)], 108)[2022], 100)
 
     def test_stage_and_beta(self):
         import datetime as dt, random

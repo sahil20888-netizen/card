@@ -165,7 +165,7 @@ def from_page(page, symbol, schedule=lambda parent, section: {}):
     c = finish(c)
     end = month_end(bh[-1]) if bh else None
     if end and end > c["balance"]["as_of"] and end in extra:      # a half-year balance sheet is newer
-        c["balance"].update(as_of=end, debt=bs["Borrowings"][-1] or 0,
+        c["balance"].update(as_of=end, debt=(bs.get("Borrowings") or bs.get("Borrowing") or [0])[-1] or 0,
                             cash=(extra[end].get("Cash Equivalents") or 0) + (bs.get("Investments", [0])[-1] or 0))
     return c
 

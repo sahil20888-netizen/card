@@ -1,39 +1,40 @@
 """Monthly multiples from prices and annual figures, on the same footing the fair value uses."""
-import datetime as dt
 from statistics import median
 
 from .model import RULES, d, fy_of
 
 
-def shares_by_month(annual, months, now_shares):
-    """Shares in issue each month. A bonus or split inside a year is placed at the month the price fell by it."""
+def todays_basis(annual, events, now_shares):
+    """{fy: share count on today's basis}, to go with prices adjusted for every split and bonus.
+
+    events: [(iso date, ratio)]. A source may state old counts at today's face value (Screener's page: splits already
+    in, bonuses not) or as they were (its Excel export: neither in). Either way, an event still missing from the old
+    counts shows as a jump between the year before it and its own year, and only those are applied.
+    """
     cnt = {a["fy"]: a["shares"] for a in annual if a.get("shares")}
-    out = {}
-    for i, (m, p) in enumerate(months):
-        fy = fy_of(d(m))
-        new, old = cnt.get(fy, now_shares), cnt.get(fy - 1)
-        n = new
-        if old and new / old >= 1.15:
-            yr = [(a, b) for a, b in zip(months, months[1:]) if fy_of(d(b[0])) == fy]
-            if yr:
-                drop = min(yr, key=lambda ab: ab[1][1] / ab[0][1])
-                if drop[1][1] / drop[0][1] < (old / new) * 1.3:    # a real split shows in the price
-                    n = old if m < drop[1][0] else new
-        out[m] = n
+    out = dict(cnt)
+    for day, ratio in events:
+        f = fy_of(d(day))
+        before = cnt.get(f - 1)
+        after = cnt.get(f, now_shares if cnt and f > max(cnt) else None)
+        if before and after and abs(after / before / ratio - 1) < abs(after / before - 1):
+            for y in cnt:
+                if y < f:
+                    out[y] *= ratio
     return out
 
 
-def series(c, months, this_year=None):
-    """months: [(iso date, unadjusted close)]. Returns {'pe': [...], 'ev': [...], 'trailing_pe': ..., 'trailing_ev': ...}."""
+def series(c, months, this_year=None, events=()):
+    """months: [(iso date, close adjusted for splits and bonuses)]; events: those splits and bonuses. Returns {'pe': [...], 'ev': [...], 'trailing_pe': ..., 'trailing_ev': ...}."""
     annual = {a["fy"]: a for a in c["annual"]}
     last = max(annual)
     start = c.get("break_fy") or 0
-    sh = shares_by_month(c["annual"], months, c["shares"])
+    sh = todays_basis(c["annual"], events, c["shares"])
     out = dict(pe=[], ev=[], trailing_pe=[], trailing_ev=[])
     kept = 1 - c.get("minority_share", 0)
     for m, p in months:
         fy = fy_of(d(m))
-        cap = p * sh[m]
+        cap = p * sh.get(fy, c["shares"])
         prev = annual.get(fy - 1)
         if fy < start:
             continue

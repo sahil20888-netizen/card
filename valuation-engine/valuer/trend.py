@@ -4,7 +4,7 @@ from statistics import mean
 NAMES = {1: "basing", 2: "advancing", 3: "topping", 4: "declining"}
 
 
-def adjust(rows):
+def adjust(rows, events=None):
     """Undo splits and bonuses: a one-week fall of 45% or more to a clean ratio is read as one."""
     out, f = [], 1.0
     for i in range(len(rows) - 1, -1, -1):
@@ -15,6 +15,8 @@ def adjust(rows):
                 clean = min((1/2, 2/5, 1/3, 1/4, 1/5, 1/10), key=lambda x: abs(r / x - 1))
                 if abs(r / clean - 1) < .12:
                     f *= clean
+                    if events is not None:
+                        events.append((rows[i][0], round(1 / clean, 4)))
     return out[::-1]
 
 

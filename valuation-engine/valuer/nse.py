@@ -5,7 +5,9 @@ import io
 import json
 import os
 import pathlib
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +30,7 @@ def get(url):
         except OSError:
             if attempt == 3:
                 raise
+        time.sleep(4 * attempt)
 
 
 def closes(day):
@@ -110,3 +113,22 @@ def column(pan, symbol, aliases=()):
                 out.append((day, x[s]))
                 break
     return out
+
+
+def adjusted_months(symbol, start, end):
+    """Month-end closes adjusted for splits and bonuses, and those events, from Yahoo Finance. None if it has nothing."""
+    p1, p2 = (int(dt.datetime(x.year, x.month, x.day, tzinfo=dt.timezone.utc).timestamp()) for x in (start, end + dt.timedelta(days=1)))
+    raw = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}.NS?period1={p1}&period2={p2}&interval=1mo&events=split")
+    if not raw:
+        return None
+    r = json.loads(raw)["chart"]["result"][0]
+    ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+    day = lambda t: dt.datetime.fromtimestamp(int(t), ist).date()
+    rows = {}
+    for t, x in zip(r.get("timestamp") or [], r["indicators"]["quote"][0].get("close") or []):
+        if x:
+            f = day(t).replace(day=1)
+            last = (f + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+            rows[min(last, end).isoformat()] = x
+    ev = [(day(k).isoformat(), v["numerator"] / v["denominator"]) for k, v in r.get("events", {}).get("splits", {}).items() if v["denominator"]]
+    return sorted(rows.items()), sorted(ev)
