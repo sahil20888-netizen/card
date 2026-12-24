@@ -1,6 +1,7 @@
 # Valuer
 
-Gives an Indian listed company a fair value and a one-year target, with a full PDF report. `METHOD.md` has every rule
+Shows where an Indian listed company's price would be if its multiples returned to their own mean and median, how far
+away that is, and how often stocks that far away got there. A fair value and a one-year range follow, in a full PDF. `METHOD.md` has every rule
 and how sure we are of it.
 
 ## Easiest way
@@ -37,7 +38,8 @@ your reading, opinions and peer choices.
     python3 -m valuer backtest --collect    # once, several minutes, can be resumed
     python3 -m valuer backtest
 
-Results so far are in `BACKTEST.md`: the targets have shown no skill at picking stocks. Read that before acting on one.
+Results so far are in `BACKTEST.md`: the zone has helped only for stocks more than 50% below it, and one-year targets
+have shown no skill. Read that before acting on either.
 
 ## Log
 

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .model import ebit
+from .model import ebit, odds
 from .reading import reason
 
 e = lambda x: html.escape(str(x))
@@ -25,7 +25,7 @@ body{font:13px/1.5 system-ui,'Noto Sans','DejaVu Sans',sans-serif;color:#1c2430;
 h1{font-size:25px;margin:0}h2{font-size:18px;margin:30px 0 6px;border-top:2px solid #1c2430;padding-top:9px;break-after:avoid}
 h3{font-size:13px;margin:16px 0 4px;color:#4a5668;break-after:avoid}p{margin:6px 0}small,.m{color:#5b6677;font-size:11.5px}
 .row{display:flex;gap:10px;flex-wrap:wrap}.k{flex:1;min-width:120px;border:1px solid #d8dee7;border-radius:6px;padding:8px 11px;break-inside:avoid}
-.k b{display:block;font-size:18px}.big b{font-size:32px}.up{color:#0b6b4f}.dn{color:#a3341f}
+.k b{display:block;font-size:18px}.zone{flex:1.7;background:#eef6f2;border-color:#5fa58a}.zone b{font-size:23px}.up{color:#0b6b4f}.dn{color:#a3341f}
 table{border-collapse:collapse;width:100%;margin:6px 0}td,th{padding:5px 7px;border-bottom:1px solid #e3e8ef;text-align:right;vertical-align:top}
 th{font-weight:600;color:#4a5668;font-size:11.5px}td:first-child,th:first-child{text-align:left}tr{break-inside:avoid}
 .l td,.l th{text-align:left}.hi td,.hi{background:#eef3f8;font-weight:600}
@@ -91,6 +91,58 @@ def tile(label, val, sub="", cls=""):
     return f'<div class="k {cls}"><small>{label}</small><b>{val}</b><small>{sub}</small></div>'
 
 
+def zone_line(r):
+    c, z = r["company"], r.get("zone")
+    if r["withheld"]:
+        return f"No zone: {r['withheld']}"
+    if not z:
+        return "No mean/median zone: the stock has under 24 months of usable record of its own."
+    s = f"Its mean/median zone is {rs(z['low'])} to {rs(z['high'])}. "
+    if z["side"] == "inside":
+        return s + f"The price, {rs(c['price'])}, is already in it."
+    s += f"The price, {rs(c['price'])}, is {z['side']} it and would have to {'rise' if z['gap'] > 0 else 'fall'} {abs(z['gap']):.0%} to enter."
+    ks = {x["months"]: x for x in odds(z)}
+    if ks:
+        a, b = ks[min(ks)], ks[max(ks)]
+        s += (f" In the back-test, stocks this far {z['side']} reached theirs within a year {a['reached']:.0%} of the time and within "
+              f"{b['months'] // 12} years {b['reached']:.0%}; any stock moved that far {a['any_stock']:.0%} and {b['any_stock']:.0%} of the time.")
+    return s
+
+
+def zone_chart(r):
+    c, z = r["company"], r["zone"]
+    P = c["price"]
+    lo, hi = min(z["low"], P) * .85, max(z["high"], P) * 1.12
+    x = lambda v: 10 + (v - lo) / (hi - lo) * 600
+    s = '<svg viewBox="0 0 620 78" width="620" role="img"><rect x="10" y="32" width="600" height="14" rx="3" fill="#e3e8ef"/>'
+    s += f'<rect x="{x(z["low"]):.0f}" y="32" width="{max(x(z["high"]) - x(z["low"]), 3):.0f}" height="14" fill="#5fa58a"/>'
+    s += f'<text x="{x(z["mid"]):.0f}" y="64" text-anchor="middle">mean/median zone {rs(z["low"])} to {rs(z["high"])}</text>'
+    s += f'<line x1="{x(P):.0f}" x2="{x(P):.0f}" y1="25" y2="53" stroke="#b4530f" stroke-width="3"/><text x="{max(45, min(575, x(P))):.0f}" y="19" text-anchor="middle">price {rs(P)}</text>'
+    return s + "</svg>"
+
+
+def zone_section(r):
+    z = r.get("zone")
+    if not z:
+        return ""
+    names = dict(pe="P/E, cash taken out", ev="EV/EBITDA")
+    rows = [(names[k], xx(r["today"][k]), xx(r["own"][k]["mean"]), rs(z["points"].get(f"{k}_mean")), xx(r["own"][k]["mid"]), rs(z["points"].get(f"{k}_median")), r["own"][k]["n"])
+            for k in names if f"{k}_mean" in z["points"] or f"{k}_median" in z["points"]]
+    o = "<h2>Return to mean and median</h2>" + zone_chart(r)
+    o += table(["Multiple", "Today", "Its mean", "Price at mean", "Its median", "Price at median", "Months"], rows)
+    if len(rows) > 1:
+        o += "<p class=m>The zone runs from the lowest to the highest of these prices, on this year's earnings. Extremes (the outer 5% at each end) are pulled in before the mean is taken.</p>"
+    else:
+        o += "<p class=m>Only one multiple could be used, on this year's earnings.</p>"
+    ks = odds(z)
+    if ks:
+        o += "<h3>How often stocks this far away got there</h3>" + table(["Within", "Reached the zone", "Any stock moving as far", "Cases"],
+             [(f"{x['months'] // 12} year{'s' if x['months'] > 12 else ''}", f"{x['reached']:.0%}", f"{x['any_stock']:.0%}", x["n"]) for x in ks])
+        d = 100 * (ks[-1]["reached"] - ks[-1]["any_stock"])
+        o += f"<p class=m>Only the difference between the two columns is owed to the zone: {d:+.0f} points at the longest term, from few and overlapping years.</p>"
+    return o + '<p class=m>A stock can also meet its zone because earnings fall and the zone comes down to it. Check that this year\'s earnings are normal.</p>'
+
+
 def headline(r):
     c, t = r["company"], r.get("target")
     if r["withheld"]:
@@ -109,20 +161,21 @@ def headline(r):
 
 def summary(r):
     c = r["company"]
-    return f"{c['name']} ({c['symbol']}), valued {c['valued_on']}\nfair value {rs(r.get('fair_value'))}\n" + headline(r)
+    return f"{c['name']} ({c['symbol']}), valued {c['valued_on']}\n{zone_line(r)}\n" + (headline(r) if not r["withheld"] else "")
 
 
 def render(r):
     c, t, rd = r["company"], r.get("target"), r["company"].get("reading", {})
     f, ty, H = r["forward"], r["this_year"], c["annual"]
-    ops = c.get("opinions", [])
+    ops, z = c.get("opinions", []), r.get("zone")
 
     def notes(topic):
         return "".join(f'<div class="note"><b>Reviewer · {e(topic)}</b> {e(o["text"])}</div>' for o in ops if o.get("topic") == topic)
     o = [f"<p class=m>Valued {e(c['valued_on'])} · price of {e(c.get('price_date', c['valued_on']))}</p><h1>{e(c['name'])} <small>{e(c['symbol'])}</small></h1>"]
-    o.append('<div class="row" style="margin:12px 0">' + tile("One-year target", rs(t and t["price"]), cls="big") + tile("Price", rs(c["price"]))
-             + tile("Fair value", rs(r.get("fair_value"))) + tile("Expected return", f'<span class="{"up" if t and t["ret"]>0 else "dn"}">{sg(t and t["ret"])}</span>') + "</div>")
-    o.append(f"<p><b>{e(headline(r))}</b></p><p class=m>Fair value is the price if the multiples return to their usual level. The target is where the price may be in a year, with only part of that gap closed.</p>")
+    o.append('<div class="row" style="margin:12px 0">' + tile("Mean/median zone", f"{rs(z['low'])} – {rs(z['high'])}" if z else "—", cls="zone") + tile("Price", rs(c["price"]))
+             + tile("To reach the zone", ("in it" if z["side"] == "inside" else f"{z['gap']:+.0%}") if z else "—") + tile("One-year range", f"{rs(t['p10'])} – {rs(t['p90'])}" if t else "—", f"middle {rs(t['price'])}" if t else "") + "</div>")
+    o.append(f"<p><b>{e(zone_line(r))}</b></p>" + zone_section(r))
+    o.append("<h2>The year ahead</h2>" + f"<p>{e(headline(r))}</p><p class=m>Fair value is the price if the multiples return to their usual level. The target is where the price may be in a year, with only part of that gap closed.</p>")
     if r["checks"]:
         o.append('<div class="note warn"><b>Check before relying on this</b><br>' + "<br>".join(map(e, r["checks"])) + "</div>")
 

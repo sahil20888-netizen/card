@@ -4,7 +4,9 @@ Money is Rs crore, shares are crore, per-share figures are rupees, rates are fra
 Where a constant is a judgement and not something read from data, it is in RULES.
 """
 import datetime as dt
+import json
 import math
+import pathlib
 import random
 from statistics import median, pstdev
 
@@ -226,12 +228,14 @@ def cash_eps(c, R, other_income, tax, cash, shares, kept=1):
 def usual_multiple(series, given=None):
     """Quartiles of the monthly record, or a range handed in."""
     if given:
-        return dict(low=given["low"], mid=given["mid"], high=given["high"], n=given.get("months", 48),
+        return dict(low=given["low"], mid=given["mid"], high=given["high"], mean=given.get("mean", given["mid"]), n=given.get("months", 48),
                     since=given.get("since"), keep=given.get("keep"), sigma=given.get("sigma"))
     xs = [v for _, v in series]
     if len(xs) < 6:
         return None
-    out = dict(low=quantile(xs, .25), mid=median(xs), high=quantile(xs, .75), n=len(xs), since=series[0][0],
+    lo, hi = quantile(xs, .05), quantile(xs, .95)       # extremes are pulled in before the mean is taken
+    out = dict(low=quantile(xs, .25), mid=median(xs), high=quantile(xs, .75), n=len(xs),
+               mean=sum(clip(x, lo, hi) for x in xs) / len(xs), since=series[0][0],
                keep=None, sigma=None)
     logs = [math.log(v / out["mid"]) for v in xs]
     pairs = [(a, b) for a, b in zip(logs, logs[12:])]
@@ -345,6 +349,7 @@ def value(c, rules=None):
             routes[key] = dict(value=val, own=po, peers=pp, own_weight=wo if own else 0, usual=implied)
     res.update(today=today, own=own_all, peers=peers_all, routes=routes, eps_ex_cash=eps_x, cash_per_share=cps,
                bridge=bridge, minority=minority, eps_ntm=mix("eps"), eps_ntm_ex=eps_n, ebitda_ntm=ebd_n)
+    res["zone"] = reversion_zone(c, R, res, y0["ebitda"])
     core_tax = R["statutory_tax"]
     ep = last["revenue"] * lr["long_run_margin"] * (1 - core_tax)
     res["earnings_power"] = (ep / k["wacc"] + cash - b.get("debt", 0) - minority) / N if ep > 0 else None
@@ -354,6 +359,8 @@ def value(c, rules=None):
     elif c.get("break_fy") and not full:
         res["withheld"] = (f"The business changed in FY{(c['break_fy']-1)%100} and no full year after it has been "
                            "reported, so there is nothing comparable to price.")
+    if res["withheld"]:
+        res["zone"] = None
     if not res["withheld"]:
         vals = [r["value"] for r in routes.values()]
         res["fair_value"], res["fair_low"], res["fair_high"] = sum(vals) / len(vals), min(vals), max(vals)
@@ -365,6 +372,48 @@ def value(c, rules=None):
     aspirations(c, R, res)
     sanity(res)
     return res
+
+
+def reversion_zone(c, R, res, ebitda):
+    """The main reading: today's prices at which the stock's multiples stand at their own mean and median.
+
+    Own record only, on this year's earnings. The zone runs from the lowest to the highest of the four prices
+    (P/E and EV/EBITDA, each at its mean and its median). None if fewer than 24 months are on record.
+    """
+    points = {}
+    for key, base in (("pe", res["eps_ex_cash"]), ("ev", ebitda)):
+        own = res["own"][key]
+        if not own or own["n"] < R["min_months"] or base <= 0 or (key == "ev" and c.get("kind") == "broker"):
+            continue
+        for stat, m in (("mean", own["mean"]), ("median", own["mid"])):
+            p = m * base + res["cash_per_share"] if key == "pe" else (m * base + res["bridge"] - res["minority"]) / c["shares"]
+            if p > 0:
+                points[f"{key}_{stat}"] = p
+    if not points:
+        return None
+    lo, hi, P = min(points.values()), max(points.values()), c["price"]
+    side = "below" if P < lo else "above" if P > hi else "inside"
+    gap = lo / P - 1 if side == "below" else hi / P - 1 if side == "above" else 0.0
+    return dict(low=lo, high=hi, mid=(lo + hi) / 2, points=points, side=side, gap=gap)
+
+
+def bucket(gap):
+    """Which row of the back-test's table a gap belongs to."""
+    for name, lo, hi in GAPS:
+        if lo <= abs(gap) < hi:
+            return name
+    return None
+
+
+def odds(zone):
+    """What the back-test found for stocks this far from their zone: [{months, reached, any_stock, n}]."""
+    if not zone or zone["side"] == "inside":
+        return []
+    f = pathlib.Path(__file__).with_name("odds.json")
+    return [x for x in json.loads(f.read_text()) if x["side"] == zone["side"] and x["gap"] == bucket(zone["gap"])] if f.exists() else []
+
+
+GAPS = [("under 10%", 0, .10), ("10% to 25%", .10, .25), ("25% to 50%", .25, .50), ("over 50%", .50, 99)]
 
 
 def one_year(c, R, res, k):

@@ -139,6 +139,10 @@ def test_one(rec):
         except (model.CannotValue, ZeroDivisionError, OverflowError):
             continue
         row = dict(symbol=rec["symbol"], day=day.isoformat(), quarters=quarters, price=c["price"], after=later_price(rec, day))
+        z = r.get("zone")
+        if z:
+            row["zone"] = {k: z[k] for k in ("low", "high", "mid", "side", "gap")}
+        row["path"] = [p for m, p in rec["months"] if m > (day + dt.timedelta(days=5)).isoformat()][:36]
         t = r.get("target")
         if t:
             row.update(target=t["price"], fair=r["fair_value"], full=t["full_reversion"], p10=t["p10"], p25=t["p25"], p75=t["p75"],
@@ -222,6 +226,37 @@ def score(rows, drift=0.125):
     return out
 
 
+def reach(rows, months):
+    """How often the price got to the zone within so many months, against how often other stocks on that date moved as far."""
+    out = []
+    dates = by_date([r for r in rows if len(r.get("path", [])) >= months])
+    peak = {d: [(max(r["path"][:months]) / r["price"] - 1, min(r["path"][:months]) / r["price"] - 1) for r in g] for d, g in dates.items()}
+    for side in ("below", "above"):
+        for name, _, _ in model.GAPS:
+            hit, base, end, days = [], [], [], set()
+            for d, g in dates.items():
+                for r in g:
+                    z = r.get("zone")
+                    if not z or z["side"] != side or model.bucket(z["gap"]) != name:
+                        continue
+                    up, down = max(r["path"][:months]) / r["price"] - 1, min(r["path"][:months]) / r["price"] - 1
+                    hit.append(up >= z["gap"] if side == "below" else down <= z["gap"])
+                    base.append(mean((u >= z["gap"]) if side == "below" else (w <= z["gap"]) for u, w in peak[d]))
+                    end.append(r["path"][months - 1] / r["price"] - 1 - mean(x["path"][months - 1] / x["price"] - 1 for x in g))
+                    days.add(d)
+            if hit:
+                out.append(dict(side=side, gap=name, months=months, n=len(hit), dates=len(days), reached=mean(hit), any_stock=mean(base), excess=mean(end)))
+    return out
+
+
+def zone_skill(rows, months):
+    """Rank correlation, by date, between the distance to the zone and the return that followed."""
+    out = {}
+    for d, g in by_date([r for r in rows if r.get("zone") and len(r.get("path", [])) >= months]).items():
+        out[d] = corr(ranks([r["zone"]["mid"] / r["price"] for r in g]), ranks([r["path"][months - 1] / r["price"] for r in g]))
+    return out
+
+
 def keep_measured(rows):
     """How much of the gap to the usual multiple is still there a year on, from the stocks themselves."""
     at = {(r["symbol"], r["day"]): r for r in rows if not r["quarters"]}
@@ -285,6 +320,23 @@ def price_check(recs):
 
 
 # ------------------------------------------------------------------ report
+def zone_report(main):
+    o = ["## Do prices return to the mean/median zone?", "",
+         "Reached: a month-end close got to the near edge of the zone as it stood on the first day. Any stock: how often all stocks on the same dates "
+         "moved that far, whatever their own zone. Only the difference is due to the zone.", "",
+         "| Price was | Gap to zone | Within | Cases | Reached | Any stock | Difference | Return against all stocks |", "|---|---|---|---|---|---|---|---|"]
+    table = [x for m in (12, 24, 36) for x in reach(main, m)]
+    order = [g[0] for g in model.GAPS]
+    for x in sorted(table, key=lambda x: (x["side"] != "below", order.index(x["gap"]), x["months"])):
+        o.append(f"| {x['side']} | {x['gap']} | {x['months'] // 12} year{'s' if x['months'] > 12 else ''} | {x['n']} | {x['reached']:.0%} | {x['any_stock']:.0%} | "
+                 f"{100 * (x['reached'] - x['any_stock']):+.0f} pts | {x['excess']:+.0%} |")
+    o += ["", "| Ranking by distance to the zone | Average rank correlation | Dates | By date |", "|---|---|---|---|"]
+    for m in (12, 24, 36):
+        v = zone_skill(main, m)
+        o.append(f"| {m // 12} year{'s' if m > 12 else ''} on | {mean(v.values()):+.3f} | {len(v)} | {', '.join(f'{x:+.2f}' for x in v.values())} |")
+    return o
+
+
 def write(res, folder="out"):
     main = [r for r in res["rows"] if r["day"].endswith("06-30")]
     s, k, f = score(main), keep_measured(main), forecast_error(main)
@@ -292,6 +344,7 @@ def write(res, folder="out"):
     q = lambda x: f"{x:.0%}"
     o = [f"# Back-test, run {dt.date.today()}", "",
          f"{s['n']} valuations of {s['stocks']} stocks, on 30 June of {YEARS[0]} to {YEARS[-1]}, each checked a year later. Prices only, no dividends.", "",
+         *zone_report(main), "",
          "## Typical error (median, log points; lower is better)", "", "| Guess for the price in a year | Error |", "|---|---|"]
     lab = dict(target="The target", fair="Fair value", still="Earnings grow, multiple stays as it is", naive="Today's price + 12.5%", flat="Today's price")
     o += [f"| {lab[a]} | {b:.3f} |" for a, b in sorted(s["error"].items(), key=lambda x: x[1])]
@@ -337,6 +390,7 @@ def write(res, folder="out"):
     out = pathlib.Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     (out / "BACKTEST.md").write_text("\n".join(o) + "\n")
+    (out / "odds.json").write_text(json.dumps([{k: round(v, 5) if isinstance(v, float) else v for k, v in x.items()} for m in (12, 24, 36) for x in reach(main, m)], indent=0))
     (out / "backtest-rows.json").write_text(json.dumps(res["rows"]))
     return out / "BACKTEST.md"
 

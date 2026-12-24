@@ -1,0 +1,242 @@
+[
+{
+"side": "below",
+"gap": "under 10%",
+"months": 12,
+"n": 103,
+"dates": 8,
+"reached": 0.74757,
+"any_stock": 0.75154,
+"excess": 0.0012
+},
+{
+"side": "below",
+"gap": "10% to 25%",
+"months": 12,
+"n": 123,
+"dates": 8,
+"reached": 0.57724,
+"any_stock": 0.61841,
+"excess": -0.03118
+},
+{
+"side": "below",
+"gap": "25% to 50%",
+"months": 12,
+"n": 115,
+"dates": 8,
+"reached": 0.34783,
+"any_stock": 0.33213,
+"excess": 0.00322
+},
+{
+"side": "below",
+"gap": "over 50%",
+"months": 12,
+"n": 149,
+"dates": 8,
+"reached": 0.22148,
+"any_stock": 0.16812,
+"excess": -0.00212
+},
+{
+"side": "above",
+"gap": "under 10%",
+"months": 12,
+"n": 106,
+"dates": 8,
+"reached": 0.64151,
+"any_stock": 0.61344,
+"excess": -0.07893
+},
+{
+"side": "above",
+"gap": "10% to 25%",
+"months": 12,
+"n": 176,
+"dates": 8,
+"reached": 0.34091,
+"any_stock": 0.40905,
+"excess": -0.04363
+},
+{
+"side": "above",
+"gap": "25% to 50%",
+"months": 12,
+"n": 160,
+"dates": 8,
+"reached": 0.15,
+"any_stock": 0.1484,
+"excess": -0.00275
+},
+{
+"side": "above",
+"gap": "over 50%",
+"months": 12,
+"n": 57,
+"dates": 7,
+"reached": 0.01754,
+"any_stock": 0.01833,
+"excess": 0.10364
+},
+{
+"side": "below",
+"gap": "under 10%",
+"months": 24,
+"n": 87,
+"dates": 7,
+"reached": 0.87356,
+"any_stock": 0.87626,
+"excess": -0.05827
+},
+{
+"side": "below",
+"gap": "10% to 25%",
+"months": 24,
+"n": 111,
+"dates": 7,
+"reached": 0.78378,
+"any_stock": 0.79348,
+"excess": -0.07552
+},
+{
+"side": "below",
+"gap": "25% to 50%",
+"months": 24,
+"n": 110,
+"dates": 7,
+"reached": 0.60909,
+"any_stock": 0.6037,
+"excess": -0.04049
+},
+{
+"side": "below",
+"gap": "over 50%",
+"months": 24,
+"n": 141,
+"dates": 7,
+"reached": 0.46809,
+"any_stock": 0.38515,
+"excess": 0.03647
+},
+{
+"side": "above",
+"gap": "under 10%",
+"months": 24,
+"n": 83,
+"dates": 7,
+"reached": 0.59036,
+"any_stock": 0.60915,
+"excess": -0.14811
+},
+{
+"side": "above",
+"gap": "10% to 25%",
+"months": 24,
+"n": 149,
+"dates": 7,
+"reached": 0.38255,
+"any_stock": 0.48382,
+"excess": -0.06768
+},
+{
+"side": "above",
+"gap": "25% to 50%",
+"months": 24,
+"n": 135,
+"dates": 7,
+"reached": 0.2,
+"any_stock": 0.23761,
+"excess": -0.04863
+},
+{
+"side": "above",
+"gap": "over 50%",
+"months": 24,
+"n": 48,
+"dates": 6,
+"reached": 0.0625,
+"any_stock": 0.0454,
+"excess": 0.14168
+},
+{
+"side": "below",
+"gap": "under 10%",
+"months": 36,
+"n": 81,
+"dates": 6,
+"reached": 0.92593,
+"any_stock": 0.93371,
+"excess": -0.18942
+},
+{
+"side": "below",
+"gap": "10% to 25%",
+"months": 36,
+"n": 104,
+"dates": 6,
+"reached": 0.95192,
+"any_stock": 0.89002,
+"excess": -0.08444
+},
+{
+"side": "below",
+"gap": "25% to 50%",
+"months": 36,
+"n": 103,
+"dates": 6,
+"reached": 0.73786,
+"any_stock": 0.76462,
+"excess": -0.2432
+},
+{
+"side": "below",
+"gap": "over 50%",
+"months": 36,
+"n": 137,
+"dates": 6,
+"reached": 0.62044,
+"any_stock": 0.50103,
+"excess": 0.15775
+},
+{
+"side": "above",
+"gap": "under 10%",
+"months": 36,
+"n": 71,
+"dates": 6,
+"reached": 0.56338,
+"any_stock": 0.60822,
+"excess": -0.1246
+},
+{
+"side": "above",
+"gap": "10% to 25%",
+"months": 36,
+"n": 118,
+"dates": 6,
+"reached": 0.33051,
+"any_stock": 0.47061,
+"excess": -0.18179
+},
+{
+"side": "above",
+"gap": "25% to 50%",
+"months": 36,
+"n": 89,
+"dates": 6,
+"reached": 0.1573,
+"any_stock": 0.22147,
+"excess": -0.12782
+},
+{
+"side": "above",
+"gap": "over 50%",
+"months": 36,
+"n": 32,
+"dates": 5,
+"reached": 0.03125,
+"any_stock": 0.04455,
+"excess": 0.05154
+}
+]

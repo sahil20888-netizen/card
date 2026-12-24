@@ -40,6 +40,24 @@ class Rules(unittest.TestCase):
     def setUp(self):
         self.c = copy.deepcopy(CASE)
 
+    def test_zone_spans_the_mean_and_median_of_both_multiples(self):
+        self.c["own_range"]["pe"]["mean"] = 33
+        r = model.value(self.c)
+        z = r["zone"]
+        self.assertAlmostEqual(z["points"]["pe_mean"], 33 * r["eps_ex_cash"] + r["cash_per_share"])
+        self.assertEqual((z["low"], z["high"]), (min(z["points"].values()), max(z["points"].values())))
+        self.assertAlmostEqual(z["gap"], z["low"] / 483 - 1)
+        for price, side in ((z["mid"], "inside"), (z["high"] * 1.3, "above")):
+            y = model.value({**self.c, "price": price})["zone"]
+            self.assertEqual(y["side"], side)
+            self.assertAlmostEqual(y["high"], z["high"])        # the zone does not move with the price
+        self.assertEqual([x["months"] for x in model.odds(z)], [12, 24, 36])
+        self.assertIn("mean/median zone", report.render(r))
+
+    def test_mean_ignores_wild_months(self):
+        s = [(f"{2015 + i // 12}-{i % 12 + 1:02d}-28", 20.) for i in range(95)] + [("2023-01-28", 900.)] * 3
+        self.assertLess(model.usual_multiple(s)["mean"], 21)
+
     def test_withheld_after_break(self):
         self.c["break_fy"] = 2027
         r = model.value(self.c)
@@ -169,8 +187,8 @@ class Log(unittest.TestCase):
         asked = {}
 
         def fetch(sym, start, day):
-            asked[sym] = day.isoformat()
-            return {"A": 60, "B": 125, "W": 101, "GONE": None}[sym], None
+            asked.setdefault(sym, day.isoformat())      # the first call is the scoring one
+            return {"A": 60, "B": 125, "W": 101, "GONE": None}[sym], None, []
         es = [self.e(), self.e("B", guidance=0), self.e("W", "2026-12-01"), self.e("GONE")]
         t = log.report(es, dt.date(2027, 2, 1), fetch)
         self.assertIn("4 logged: 2 scored, 1 waiting, 1 due but with no price, 0 not counted", t)
@@ -185,8 +203,13 @@ class Log(unittest.TestCase):
         from unittest import mock
         from valuer import log
         with mock.patch.object(log.nse, "last_trading", return_value=(dt.date(2027, 1, 8), {"A": 26, "^NIFTY50": 1})), \
-                mock.patch.object(log.nse, "adjusted_months", return_value=([], [("2026-01-05", 2), ("2026-08-03", 5)])):
-            self.assertEqual(log.price_on("A", dt.date(2026, 1, 9), dt.date(2027, 1, 10))[0], 130)
+                mock.patch.object(log.nse, "adjusted_months", return_value=([("2026-01-31", 21), ("2026-12-31", 25)], [("2026-01-05", 2), ("2026-08-03", 5)])):
+            got = log.price_on("A", dt.date(2026, 1, 9), dt.date(2027, 1, 10))
+        self.assertEqual((got[0], got[2]), (130, [("2026-01-31", 105), ("2026-12-31", 125)]))
+        e = self.e(zone_low=120, zone_high=140, zone_side="below")
+        self.assertEqual(log.met(e, got[2]), "2026-12")
+        self.assertEqual(log.met({**e, "zone_low": 130}, got[2]), "not yet")
+        self.assertEqual(log.met({**e, "zone_side": "above", "zone_high": 110}, got[2]), "2026-01")
 
     def test_added_once_and_never_rewritten(self):
         import tempfile

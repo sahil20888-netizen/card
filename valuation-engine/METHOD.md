@@ -1,5 +1,29 @@
 # Method
 
+## The main reading: the mean/median zone (ours)
+
+A stock tends to be valued around its own average, so the first thing each report shows is where that is.
+
+1. Take every month-end P/E (cash taken out) and EV/EBITDA on the stock's own record, up to ten years, or since the
+   business last changed. At least 24 months are needed.
+2. Find each multiple's **median** and its **mean**, pulling in the outer 5% at each end before averaging.
+3. Turn all four into prices with this year's earnings. The **zone** runs from the lowest to the highest.
+4. Say how far the price is from it, and how often stocks that far away got there in the back-test.
+
+Peers and guidance do not set the averages; guidance does affect this year's earnings. Fair value and the one-year
+target, below, are the second reading.
+
+What the back-test found (`BACKTEST.md`):
+
+- **More than 50% below the zone:** 62% reached it within three years, against 50% of all stocks moving that far. The
+  zone beat "any stock" from five of six starting years. This is the one place where it adds something.
+- **Less than 50% below:** no edge. They reached it often, but any stock rose that far just as often.
+- **Above the zone:** no reason to sell. They fell back to it less often than any stock fell that far, or about as often.
+
+The three-year windows overlap and there are only six of them, so treat even the first finding as a lean, not a law.
+
+## The other rules
+
 Recovered from two sample reports (Intellect Design Arena and Groww, 24 December 2026) by testing formulas against
 their printed numbers. **Confirmed** means the printed inputs give the printed answer. **Inferred** means it fits, but
 other rules would fit too. **Ours** means the reports do not say, so a rule was chosen. All constants are in `RULES`
@@ -61,7 +85,7 @@ A second check starts from raw NSE prices and Screener figures, with the report'
 | Fair value | ₹910 | ₹992 |
 | One-year target | ₹778 | ₹755 |
 
-## Do the targets come true?
+## Do the one-year targets come true?
 
 No better than today's price does. `BACKTEST.md` has the results: 1,187 valuations of 168 stocks, 2018 to 2026.
 

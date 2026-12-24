@@ -2,6 +2,43 @@
 
 1187 valuations of 168 stocks, on 30 June of 2018 to 2025, each checked a year later. Prices only, no dividends.
 
+## Do prices return to the mean/median zone?
+
+Reached: a month-end close got to the near edge of the zone as it stood on the first day. Any stock: how often all stocks on the same dates moved that far, whatever their own zone. Only the difference is due to the zone.
+
+| Price was | Gap to zone | Within | Cases | Reached | Any stock | Difference | Return against all stocks |
+|---|---|---|---|---|---|---|---|
+| below | under 10% | 1 year | 103 | 75% | 75% | -0 pts | +0% |
+| below | under 10% | 2 years | 87 | 87% | 88% | -0 pts | -6% |
+| below | under 10% | 3 years | 81 | 93% | 93% | -1 pts | -19% |
+| below | 10% to 25% | 1 year | 123 | 58% | 62% | -4 pts | -3% |
+| below | 10% to 25% | 2 years | 111 | 78% | 79% | -1 pts | -8% |
+| below | 10% to 25% | 3 years | 104 | 95% | 89% | +6 pts | -8% |
+| below | 25% to 50% | 1 year | 115 | 35% | 33% | +2 pts | +0% |
+| below | 25% to 50% | 2 years | 110 | 61% | 60% | +1 pts | -4% |
+| below | 25% to 50% | 3 years | 103 | 74% | 76% | -3 pts | -24% |
+| below | over 50% | 1 year | 149 | 22% | 17% | +5 pts | -0% |
+| below | over 50% | 2 years | 141 | 47% | 39% | +8 pts | +4% |
+| below | over 50% | 3 years | 137 | 62% | 50% | +12 pts | +16% |
+| above | under 10% | 1 year | 106 | 64% | 61% | +3 pts | -8% |
+| above | under 10% | 2 years | 83 | 59% | 61% | -2 pts | -15% |
+| above | under 10% | 3 years | 71 | 56% | 61% | -4 pts | -12% |
+| above | 10% to 25% | 1 year | 176 | 34% | 41% | -7 pts | -4% |
+| above | 10% to 25% | 2 years | 149 | 38% | 48% | -10 pts | -7% |
+| above | 10% to 25% | 3 years | 118 | 33% | 47% | -14 pts | -18% |
+| above | 25% to 50% | 1 year | 160 | 15% | 15% | +0 pts | -0% |
+| above | 25% to 50% | 2 years | 135 | 20% | 24% | -4 pts | -5% |
+| above | 25% to 50% | 3 years | 89 | 16% | 22% | -6 pts | -13% |
+| above | over 50% | 1 year | 57 | 2% | 2% | -0 pts | +10% |
+| above | over 50% | 2 years | 48 | 6% | 5% | +2 pts | +14% |
+| above | over 50% | 3 years | 32 | 3% | 4% | -1 pts | +5% |
+
+| Ranking by distance to the zone | Average rank correlation | Dates | By date |
+|---|---|---|---|
+| 1 year on | -0.007 | 8 | -0.05, -0.28, +0.22, -0.17, +0.16, +0.13, +0.05, -0.12 |
+| 2 years on | +0.032 | 7 | -0.26, -0.01, +0.20, -0.02, +0.27, +0.13, -0.09 |
+| 3 years on | +0.086 | 6 | -0.18, -0.05, +0.23, +0.20, +0.23, +0.08 |
+
 ## Typical error (median, log points; lower is better)
 
 | Guess for the price in a year | Error |

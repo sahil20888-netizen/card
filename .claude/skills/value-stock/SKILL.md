@@ -45,7 +45,9 @@ Run everything from `valuation-engine/`. Field names: see `examples/intellect.js
    Then run it once without `--no-log`, and commit `log/valuations.jsonl`.
    Pushing it to a public repository shows the world what the user is looking at: check
    (`gh api repos/OWNER/REPO --jq .private`), and if it is public, ask before pushing, unless they have already agreed. Never edit or delete a logged line.
-7. **Look at the PDF**, then send it. In chat: price, fair value, target, chance of a loss, the one or two assumptions
-   that matter most, and what was missing. If the value is withheld, give the reason and no number of your own. Say that
-   back-tests found the target no better than today's price and that the range is the useful part. End by saying it is
+7. **Look at the PDF**, then send it. In chat, lead with the mean/median zone: the zone, the price, how
+   far apart they are, and how often stocks that far away reached it against any stock. Then the one-year range, the one
+   or two assumptions that matter most, and what was missing. If the price is far below the zone, say whether the averages
+   and this year's earnings come from the same healthy business, since a broken business stays cheap. If the value is withheld, give the reason and no number of your own. Do not
+   present the one-year target as a forecast: back-tests found it no better than today's price. End by saying it is
    not investment advice.
