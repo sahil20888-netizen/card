@@ -1,0 +1,151 @@
+{
+ "symbol": "INTELLECT",
+ "name": "Intellect Design Arena",
+ "valued_on": "2026-12-24",
+ "price": 483,
+ "shares": 14.05,
+ "beta": 1.16,
+ "dps": 7,
+ "tax_rate": 0.221,
+ "rules": {
+  "rf": 0.054
+ },
+ "annual": [
+  {
+   "fy": 2022,
+   "revenue": 1878,
+   "ebitda": 506.6844,
+   "depreciation": 129.2064,
+   "pat": 350
+  },
+  {
+   "fy": 2023,
+   "revenue": 2231,
+   "ebitda": 360.9758,
+   "depreciation": 153.4928,
+   "pat": 269
+  },
+  {
+   "fy": 2024,
+   "revenue": 2506,
+   "ebitda": 405.4708,
+   "depreciation": 172.4128,
+   "pat": 323
+  },
+  {
+   "fy": 2025,
+   "revenue": 2500,
+   "ebitda": 404.5,
+   "depreciation": 172.0,
+   "pat": 334
+  },
+  {
+   "fy": 2026,
+   "revenue": 3038,
+   "ebitda": 584,
+   "depreciation": 209,
+   "pat": 343,
+   "other_income": 100,
+   "interest": 12,
+   "pbt": 440,
+   "tax": 97,
+   "equity": 3199,
+   "borrowings": 159
+  }
+ ],
+ "quarters": [
+  {
+   "end": "2025-06-30",
+   "revenue": 729.076790336497,
+   "ebitda": 147.27351164797238
+  },
+  {
+   "end": "2026-06-30",
+   "revenue": 845,
+   "ebitda": 166,
+   "depreciation": 56,
+   "other_income": 34.25,
+   "interest": 2.25
+  },
+  {
+   "end": "2025-09-30",
+   "revenue": 730.802415875755,
+   "ebitda": 147.62208800690252
+  },
+  {
+   "end": "2026-09-30",
+   "revenue": 847,
+   "ebitda": 166,
+   "depreciation": 56,
+   "other_income": 34.25,
+   "interest": 2.25
+  }
+ ],
+ "source": "figures printed in a sample report (calibration only)",
+ "balance": {
+  "as_of": "2026-09-30",
+  "cash": 810,
+  "lt_deposits": 406,
+  "debt": 159,
+  "minority": 29,
+  "reviewed": true
+ },
+ "own_range": {
+  "pe": {
+   "low": 22.9,
+   "mid": 30.5,
+   "high": 38.0,
+   "months": 91,
+   "keep": 0.75,
+   "since": "2019-05"
+  },
+  "ev": {
+   "low": 16.2,
+   "mid": 20.1,
+   "high": 24.1,
+   "months": 91,
+   "keep": 0.67,
+   "since": "2019-05"
+  }
+ },
+ "reading": {
+  "guidance": [
+   {
+    "metric": "revenue",
+    "label": "Revenue",
+    "fy": 2028,
+    "value": 4000,
+    "said": "₹4,000 Cr",
+    "firm": true,
+    "company_wide": true,
+    "speaker": "Arun Jain",
+    "quote": "We remain committed to our guidance of achieving ₹4,000 crore in revenue by FY28.",
+    "source": "Q2FY27 call"
+   },
+   {
+    "metric": "ebitda",
+    "label": "EBITDA",
+    "fy": 2028,
+    "value": 1000,
+    "said": "₹1,000 Cr",
+    "firm": true,
+    "company_wide": true,
+    "speaker": "Arun Jain",
+    "quote": "we will be ₹4000 crores by 2028, ₹4000 crores and ₹1000 crores",
+    "source": "Q1FY27 call"
+   },
+   {
+    "metric": "revenue_growth",
+    "label": "Revenue growth",
+    "fy": null,
+    "value": 0.2,
+    "said": "20%",
+    "firm": false,
+    "company_wide": true,
+    "speaker": "Arun Jain",
+    "quote": "To me, a 20% growth rate is a good number.",
+    "source": "Q2FY27 call"
+   }
+  ]
+ }
+}
