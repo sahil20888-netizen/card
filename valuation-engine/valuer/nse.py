@@ -32,13 +32,17 @@ def get(url):
 
 def closes(day):
     """{symbol: close} on a date, or None on a holiday."""
-    f = CACHE / f"close-{day}.json"
+    f = CACHE / f"day-{day}.json"
     if f.exists():
         return json.loads(f.read_text())
     out = {}
+    if day.weekday() > 4 and day < dt.date.today() - dt.timedelta(days=3):
+        return None                     # the rare weekend session is not worth a request each week
     raw = get(f"{HOST}/products/content/sec_bhavdata_full_{day:%d%m%Y}.csv")
     if raw:
         for r in csv.DictReader(io.StringIO(raw.decode("utf-8", "replace")), skipinitialspace=True):
+            if r["DATE1"].strip().lower() != f"{day:%d-%b-%Y}".lower():
+                break               # on some holidays NSE serves the previous day's file
             if r["SERIES"].strip() in SERIES:
                 out[r["SYMBOL"].strip()] = float(r["CLOSE_PRICE"])
     else:

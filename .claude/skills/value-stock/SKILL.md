@@ -11,7 +11,7 @@ quote. Never compute or adjust a fair value yourself, and never edit a figure ju
 Run everything from `valuation-engine/`. Field names: see `examples/intellect.json`.
 
 1. **Fetch.** Choose 8 to 12 listed peers in the same business, then
-   `python3 -m valuer fetch SYMBOL --peers A,B,C`. If a site is blocked, say which one, and ask the user for Screener's
+   `python3 -m valuer fetch SYMBOL --peers A,B,C` (add `--kind broker` for a stockbroker). If a site is blocked, say which one, and ask the user for Screener's
    Excel exports (`--excel folder`).
 2. **Get the filings**: latest annual report, last two results presentations, last four to six call transcripts. Use
    uploads, or company and exchange sites. Save text with `pdftotext -layout` into `documents/SYMBOL/*.txt`. Text in
@@ -19,8 +19,8 @@ Run everything from `valuation-engine/`. Field names: see `examples/intellect.js
    guidance, track record and moat are missing.
 3. **Correct the inputs** in `companies/SYMBOL.json`:
    - `balance` from the latest half-year balance sheet; `reviewed: true`. `cash` includes current investments and
-     excludes `lt_deposits`. Leases count as debt.
-   - `rules.rf`: today's ten-year government bond yield, as a fraction.
+     excludes `lt_deposits`. Leases count as debt. Keep the same definition in `annual`, which sets the past multiples.
+   - `rules.rf`: leave at the built-in 5.4% unless the ten-year yield has moved a lot; see "The 5.4%" in `METHOD.md`.
    - `break_fy` and `break_why` if a deal or demerger changed the business.
    - One-offs in `other_income` or profit: take them out, and say so in an opinion.
 4. **Write `reading`:**

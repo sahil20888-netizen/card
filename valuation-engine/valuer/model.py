@@ -9,13 +9,14 @@ import random
 from statistics import median, pstdev
 
 RULES = dict(
-    rf=0.065, erp=0.071, terminal_growth=None,   # None: the risk-free rate
+    rf=0.054, erp=0.071,      # rf: ten-year yield less India's sovereign default spread, to pair with this premium
+    terminal_growth=None,   # None: the risk-free rate
     cash_yield=0.0725,       # other income above this share of treasury is treated as operating
     statutory_tax=0.2517, tax_fade_years=4,
     growth_fade_years=5, margin_fade=0.68,
     growth_cap=(-0.10, 0.35),
     keep_prior=0.67,         # share of the gap to the usual multiple still there a year later
-    keep_prior_n=36,
+    sigma_prior_years=8,
     sigma_multiple=0.42, sigma_earnings=0.25,
     min_months=24, full_months=48, own_cap_with_peers=0.75, min_peers=6,
     pe_max=100, ev_max=60, runs=10000, debt_cost=0.09,
@@ -234,12 +235,9 @@ def usual_multiple(series, given=None):
                keep=None, sigma=None)
     logs = [math.log(v / out["mid"]) for v in xs]
     pairs = [(a, b) for a, b in zip(logs, logs[12:])]
-    if len(pairs) >= 12:
-        sxx = sum(a * a for a, _ in pairs)
-        b = clip(sum(a * b for a, b in pairs) / sxx, 0, 1) if sxx else RULES["keep_prior"]
-        k = RULES["keep_prior_n"]       # one company's record is short, so lean on the prior
-        out["keep"] = (b * len(pairs) + RULES["keep_prior"] * k) / (len(pairs) + k)
-        out["sigma"] = clip(pstdev([y - out["keep"] * x for x, y in pairs]), 0.15, 0.6)
+    if len(pairs) >= 12:                # overlapping pairs: one independent reading a year, so lean on the prior
+        n, own = len(pairs) / 12, pstdev([y - RULES["keep_prior"] * x for x, y in pairs])
+        out["sigma"] = clip((own * n + RULES["sigma_multiple"] * RULES["sigma_prior_years"]) / (n + RULES["sigma_prior_years"]), 0.15, 0.6)
     return out
 
 
@@ -291,6 +289,9 @@ def value(c, rules=None):
     ahead = fy_of(day) - last["fy"]
     if ahead != 1 and not (ahead == 2 and day.month in (4, 5, 6)):   # April-June: results may still be pending
         raise CannotValue(f"Latest annual figures are FY{last['fy'] % 100}; {day} needs FY{(fy_of(day) - 1) % 100}.")
+    broker = c.get("kind") == "broker"
+    if broker and not c["balance"].get("reviewed"):     # most of a broker's cash belongs to its clients
+        c["balance"] = {**c["balance"], "cash": 0, "lt_deposits": 0}
     P, N, b = c["price"], c["shares"], c["balance"]
     k = cost_of_capital(c, R)
     gg, mg, used = guidance_path(c, last)
@@ -320,7 +321,7 @@ def value(c, rules=None):
         own = usual_multiple([(m, v) for m, v in hist.get(key, [])], given.get(key))
         peers = peer_multiple(c, R, "pe" if key == "pe" else "ev_ebitda")
         own_all[key], peers_all[key] = own, peers
-        if base <= 0:
+        if base <= 0 or (broker and key == "ev"):       # and its borrowing funds client loans, so EV means little
             continue
         n = own["n"] if own else 0
         if peers["counted"]:
@@ -596,6 +597,12 @@ def sanity(res):
         w("Over 40% of last year's profit before tax was other income.")
     if res["this_year"]["quarters_reported"] == 0:
         w("No quarter of this year is in the data, so this year rests on the record and guidance only.")
+    if c["balance"].get("reviewed") and last.get("cash") is not None and not c.get("own_range"):
+        gap = treasury(c) - last["cash"] - last.get("lt_deposits", 0)
+        if abs(gap) > .1 * c["price"] * c["shares"]:
+            w("The reviewed cash is far from last year-end's in `annual`. The past multiples use `annual`, so put both on the same definition.")
+    if c.get("kind") == "broker":
+        w("Broker: valued on P/E alone. EV/EBITDA is left out because client money and margin-loan funding distort it.")
     if "beta" not in c:
         w("No beta was given or measured; 1.0 is used.")
     if y1["ebit_margin"] > max(ebit(a) / a["revenue"] for a in c["annual"] if a["revenue"] > 0) + .02:

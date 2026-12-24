@@ -51,6 +51,12 @@ class Rules(unittest.TestCase):
         self.c["own_range"] = {}
         self.assertTrue(model.value(self.c)["withheld"])
 
+    def test_broker_uses_pe_only_and_ignores_unreviewed_cash(self):
+        self.c["kind"] = "broker"
+        self.c["balance"]["reviewed"] = False
+        r = model.value(self.c)
+        self.assertEqual((list(r["routes"]), r["cash_per_share"]), (["pe"], 0))
+
     def test_lender_and_stale_refused(self):
         with self.assertRaises(model.CannotValue):
             model.value({**self.c, "kind": "lender"})
@@ -134,7 +140,7 @@ class Data(unittest.TestCase):
                     ["Profit before tax", 37, 45, 63], ["Tax", 9, 11, 16], ["Net profit", 28, 34, 47], ["Dividend Amount", 5, 5, 10],
                     ["Quarters"], ["Report Date", dt.datetime(2026, 6, 30)], ["Sales", 40], ["Operating Profit", 18], ["Net profit", 12],
                     ["BALANCE SHEET"], ["Report Date", *D], ["Equity Share Capital", 10, 10, 10], ["Reserves", 90, 120, 160],
-                    ["Borrowings", 5, 5, 5], ["Cash & Bank", 20, 30, 50], ["No. of Equity Shares", 1e8, 1e8, 1e8],
+                    ["Borrowings", 5, 5, 5], ["Cash & Bank", 20, 30, 45], ["Investments", 0, 0, 5], ["No. of Equity Shares", 1e8, 1e8, 1e8],
                     ["CASH FLOW:"], ["Report Date", *D], ["Cash from Operating Activity", 30, 35, 50]):
             ws.append(row)
         with tempfile.TemporaryDirectory() as t:

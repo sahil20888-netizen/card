@@ -42,7 +42,7 @@ def series(c, months, this_year=None):
         bal = prev or a
         if not a or not bal:
             continue
-        cash = bal.get("cash", 0) + bal.get("lt_deposits", 0)
+        cash = 0 if c.get("kind") == "broker" else bal.get("cash", 0) + bal.get("lt_deposits", 0)
         t = a.get("tax_rate") or (min(.35, max(.1, a["tax"] / a["pbt"])) if a.get("pbt", 0) > 0 else .25)
         inc = min(max(a.get("other_income", 0), 0), RULES["cash_yield"] * cash) * (1 - t)
         core = (a["pat"] - inc) * kept

@@ -218,7 +218,7 @@ def render(r):
             o.append(f"<h3>{names[k]}: own range, {w['n']} months{' since ' + e(w['since']) if w['since'] else ''}</h3>" + band(w["low"], w["mid"], w["high"], r["today"][k]))
     o.append(notes("valuation"))
     k = r["capital"]
-    o.append(f"<p>Cost of equity {pc(k['ke'])} = {pc(k['rf'])} government bond + {k['beta']:.2f} beta × {pc(k['erp'])} premium. Cost of capital {pc(k['wacc'])}.</p>")
+    o.append(f"<p>Cost of equity {pc(k['ke'])} = {pc(k['rf'])} risk-free + {k['beta']:.2f} beta × {pc(k['erp'])} premium. Cost of capital {pc(k['wacc'])}.</p>")
 
     p = r["priced_in"]
     if p:

@@ -47,6 +47,8 @@ def annual_rows(dates, col):
                 r[k] = g(k)
         if g("capital") is not None and g("reserves") is not None:
             r["equity"] = g("capital") + g("reserves")
+        if g("investments") is not None:   # liquid funds and stakes: outside EBITDA, so counted with the cash at book
+            r["cash"] = (r.get("cash") or 0) + g("investments")
         r.setdefault("pat", 0)
         out.append(r)
     return out
@@ -74,7 +76,7 @@ def from_excel(path, symbol):
     m = dict(sales=pl("Sales"), ebitda=ebitda, depreciation=pl("Depreciation"), other_income=pl("Other Income"),
              interest=pl("Interest"), pbt=pl("Profit before tax"), tax=pl("Tax"), pat=pl("Net profit"),
              capital=bs("Equity Share Capital"), reserves=bs("Reserves"), borrowings=bs("Borrowings"),
-             cash=bs("Cash & Bank"), cfo=cf("Cash from Operating Activity"),
+             cash=bs("Cash & Bank"), investments=bs("Investments"), cfo=cf("Cash from Operating Activity"),
              shares=[x / 1e7 if x else None for x in bs("No. of Equity Shares")])
     q = lambda k: [num(x) for x in t("QUARTERS", k) or []]
     quarters = []
@@ -125,7 +127,7 @@ def from_page(page, symbol, schedule=lambda parent, section: {}):
              depreciation=P("Depreciation"), other_income=P("Other Income"), interest=P("Interest"), pbt=pbt, pat=np,
              tax=[a - b if a is not None and b is not None else None for a, b in zip(pbt, np)],
              capital=align(bh, bs, "Equity Capital"), reserves=align(bh, bs, "Reserves"), borrowings=align(bh, bs, "Borrowings"),
-             cash=cash, cfo=align(ch, cf, "Cash from Operating Activity"))
+             cash=cash, investments=align(bh, bs, "Investments"), cfo=align(ch, cf, "Cash from Operating Activity"))
     price = cap = fv = None
     for name, body in re.findall(r'<span class="name">\s*(.*?)\s*</span>(.*?)</li>', page, re.S):
         v = re.findall(r'class="number">([\d,.\-]+)<', body)
@@ -160,7 +162,12 @@ def from_page(page, symbol, schedule=lambda parent, section: {}):
         c["dps"] = eps[li[0]] * (pay[li[0]] or 0) / 100
     if lender:
         c["kind"] = "lender"
-    return finish(c)
+    c = finish(c)
+    end = month_end(bh[-1]) if bh else None
+    if end and end > c["balance"]["as_of"] and end in extra:      # a half-year balance sheet is newer
+        c["balance"].update(as_of=end, debt=bs["Borrowings"][-1] or 0,
+                            cash=(extra[end].get("Cash Equivalents") or 0) + (bs.get("Investments", [0])[-1] or 0))
+    return c
 
 
 def fetch(symbol):
@@ -194,7 +201,7 @@ def finish(c):
         raise ValueError("No March year-end annual figures found")
     a = c["annual"][-1]
     c["balance"] = dict(as_of=f"{a['fy']}-03-31", cash=a.get("cash") or 0, lt_deposits=0, debt=a.get("borrowings") or 0, minority=0)
-    c["to_check"] = ["Cash, long-term deposits, debt and minority interest are the last year-end's; replace with the latest half-year balance sheet.",
+    c["to_check"] = ["Cash is cash and bank plus all investments at book value, long-term deposits are not split out and minority interest is 0; confirm against the latest balance sheet.",
                      "Other income may include one-offs."]
     if a.get("cash") is None:
         c["to_check"].append("Cash was not in the source and is set to 0.")

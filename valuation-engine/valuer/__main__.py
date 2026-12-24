@@ -29,6 +29,7 @@ def main():
     f.add_argument("--excel", help="folder of Screener exports named SYMBOL.xlsx, used in place of the website")
     f.add_argument("--formerly", default="", help="earlier NSE symbols of the same company")
     f.add_argument("--break-fy", type=int, help="first full fiscal year of the business as it is now")
+    f.add_argument("--kind", choices=["broker", "lender", "insurer"], help="brokers are valued on P/E only; lenders and insurers are refused")
     f.add_argument("--date", type=dt.date.fromisoformat)
     f.add_argument("--dir", default="companies")
     v = sub.add_parser("value", help="value a company file and write the report")
@@ -48,6 +49,8 @@ def main():
                     c[k] = old[k]
             if old["balance"].get("reviewed") and old["balance"]["as_of"] >= c["balance"]["as_of"]:
                 c["balance"] = old["balance"]
+        if a.kind:
+            c["kind"] = a.kind
         if a.break_fy:
             c["break_fy"] = a.break_fy
         peers = []

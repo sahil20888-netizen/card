@@ -28,7 +28,7 @@ your reading, opinions and peer choices.
 
 1. `balance`: cash, long-term deposits, debt and minority interest from the latest half-year balance sheet. Then set
    `"reviewed": true`.
-2. `rules.rf`: today's ten-year government bond yield.
+2. `rules.rf`: the ten-year government bond yield less India's default spread. 5.4% is built in; see `METHOD.md`.
 3. `break_fy`: set it if a merger, demerger or big acquisition made this a different business.
 4. Any warning the engine prints.
 
