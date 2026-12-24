@@ -17,10 +17,14 @@ def todays_basis(annual, events, now_shares):
         f = fy_of(d(day))
         before = cnt.get(f - 1)
         after = cnt.get(f, now_shares if cnt and f > max(cnt) else None)
-        if before and after and abs(after / before / ratio - 1) < abs(after / before - 1):
-            for y in cnt:
-                if y < f:
-                    out[y] *= ratio
+        if not before or not after:
+            continue
+        jump = after / before
+        if abs(jump / ratio - 1) > .15:         # not this event alone: a split with a bonus on the same day shows
+            ratio = jump if jump > 1.3 else 1   # only the bonus; a small jump is an ordinary share issue
+        for y in cnt:
+            if y < f:
+                out[y] *= ratio
     return out
 
 

@@ -41,5 +41,6 @@ Run everything from `valuation-engine/`. Field names: see `examples/intellect.js
 6. **Run** `python3 -m valuer value companies/SYMBOL.json --docs documents/SYMBOL`. Fix every quote it cannot find. Look
    into every `check:` line; fix the input, or explain it to the user.
 7. **Look at the PDF**, then send it. In chat: price, fair value, target, chance of a loss, the one or two assumptions
-   that matter most, and what was missing. If the value is withheld, give the reason and no number of your own. End by
-   saying it is not investment advice.
+   that matter most, and what was missing. If the value is withheld, give the reason and no number of your own. Say that
+   back-tests found the target no better than today's price and that the range is the useful part. End by saying it is
+   not investment advice.

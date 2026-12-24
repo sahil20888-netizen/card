@@ -61,7 +61,21 @@ A second check starts from raw NSE prices and Screener figures, with the report'
 | Fair value | ₹910 | ₹992 |
 | One-year target | ₹778 | ₹755 |
 
-Nothing here shows that the targets come true. That needs a back-test, which has not been done.
+## Do the targets come true?
+
+No better than today's price does. `BACKTEST.md` has the results: 1,187 valuations of 168 stocks, 2018 to 2026.
+
+- The target's typical error was 0.255 log points; simply guessing today's price gave 0.238.
+- Rank correlation between predicted and actual return was 0.00 (90% range -0.12 to +0.11, from only eight dates).
+- The ranges were honest: 83% of prices fell between the bad and the good year, against 80% promised.
+- The chance of a loss points the right way but is too sure of itself: 74% predicted was 52% in fact, 13% was 30%.
+- Multiples did move toward their usual level: about half the gap was left after a year, not the 67% assumed. The
+  figure swung from 6% to 91% between years, so the constant has been left alone and not tuned to this sample.
+
+What it does not cover: guidance, peers and the reading of filings, because dated records of those were not available.
+It uses accounts as Screener shows them now, a beta of 1 (which does not affect the target), and no quarters except in
+one late check. Stocks were chosen from NSE's June 2018 list, but 22 have no data today; a few of those failed outright
+(JPASSOCIAT, MANPASAND, KWALITY), which flatters average returns slightly.
 
 ## Limits
 

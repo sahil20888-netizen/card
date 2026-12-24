@@ -159,6 +159,8 @@ class Data(unittest.TestCase):
         # the same split in raw counts, and a bonus, both show as a jump
         self.assertEqual(history.todays_basis(y(122.1, 1221), ev, 1247)[2022], 1221)
         self.assertEqual(history.todays_basis(y(676, 676), [("2023-10-28", 2)], 1352), {2022: 1352, 2023: 1352})
+        # Bajaj Finserv, one day: a 5-for-1 split already in the counts and a 1-for-1 bonus that is not
+        self.assertEqual(history.todays_basis(y(80, 159), [("2022-09-13", 5)], 160)[2022], 159)
         # a small share issue in the year of a split is not mistaken for a bonus
         self.assertEqual(history.todays_basis(y(100, 108), [("2022-09-01", 5)], 108)[2022], 100)
 

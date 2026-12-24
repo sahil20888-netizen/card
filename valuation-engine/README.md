@@ -32,6 +32,13 @@ your reading, opinions and peer choices.
 3. `break_fy`: set it if a merger, demerger or big acquisition made this a different business.
 4. Any warning the engine prints.
 
+## Back-test
+
+    python3 -m valuer backtest --collect    # once, several minutes, can be resumed
+    python3 -m valuer backtest
+
+Results so far are in `BACKTEST.md`: the targets have shown no skill at picking stocks. Read that before acting on one.
+
 ## Tests
 
     python3 tests/test_engine.py -v

@@ -10,7 +10,6 @@ import io
 import json
 import math
 import pathlib
-import random
 import zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from statistics import mean, median, stdev
@@ -253,14 +252,6 @@ def forecast_error(rows):
     return out
 
 
-def bootstrap(rows, fn, n=400):
-    """Resample whole dates."""
-    g = list(by_date(rows).values())
-    rng = random.Random(3)
-    got = sorted(fn([r for x in rng.choices(g, k=len(g)) for r in x]) for _ in range(n))
-    return got[int(n * .05)], got[int(n * .95)]
-
-
 def run(size, workers=4):
     recs = load(size)
     lender = [r for r in recs if r.get("company", {}).get("kind") == "lender" or r["now"] in INSURERS]
@@ -268,7 +259,11 @@ def run(size, workers=4):
     good = [r for r in recs if r not in lender and "months" in r]
     with ProcessPoolExecutor(workers) as ex:
         rows = [x for part in ex.map(test_one, good, chunksize=4) for x in part]
-    return dict(listed=len(recs), lenders=len(lender), lost=[(r["symbol"], r.get("error")) for r in lost], tested=len(good), rows=rows)
+    compared, bad = price_check(good)            # a price that is not NSE's makes every past multiple wrong
+    off = {(s, y) for s, y, _ in bad}
+    every = rows
+    rows = [r for r in rows if (r["symbol"], int(r["day"][:4])) not in off]
+    return dict(every=every, compared=compared, off=bad, listed=len(recs), lenders=len(lender), lost=[(r["symbol"], r.get("error")) for r in lost], tested=len(good), rows=rows)
 
 
 def price_check(recs):
@@ -290,7 +285,7 @@ def price_check(recs):
 
 
 # ------------------------------------------------------------------ report
-def write(res, folder="out", check=None):
+def write(res, folder="out"):
     main = [r for r in res["rows"] if r["day"].endswith("06-30")]
     s, k, f = score(main), keep_measured(main), forecast_error(main)
     p = lambda x: f"{x:+.0%}"
@@ -304,10 +299,11 @@ def write(res, folder="out", check=None):
     for d, (n, a, b) in s["dates"].items():
         e = s["beat_naive"][d]
         o.append(f"| {d} | {n} | {p(a)} | {p(b)} | {e[0]:.3f} | {e[1]:.3f} | {s['ic']['target'][d]:+.2f} |")
-    o += ["", "## Does it rank stocks?", "", "| Order by | Average rank correlation | t over dates |", "|---|---|---|"]
+    o += ["", "## Does it rank stocks?", "", "| Order by | Average rank correlation | t over dates | 90% range |", "|---|---|---|---|"]
     for a, b in s["ic"].items():
         m, t = spread(list(b.values()))
-        o.append(f"| {lab[a]} | {m:+.3f} | {t:+.1f} |")
+        se = abs(m / t) if t else stdev(b.values()) / math.sqrt(len(b))
+        o.append(f"| {lab[a]} | {m:+.3f} | {t:+.1f} | {m - 1.9 * se:+.2f} to {m + 1.9 * se:+.2f} |")
     o += ["", "| Fifth, by predicted return | Predicted (median) | Average return | Against all stocks that year | t |", "|---|---|---|---|---|"]
     for i, x in enumerate(s["fifths"]):
         o.append(f"| {['Lowest','2','3','4','Highest'][i]} | {p(x['predicted'])} | {p(x['ret'])} | {p(x['excess'][0])} | {x['excess'][1]:+.1f} |")
@@ -334,8 +330,10 @@ def write(res, folder="out", check=None):
               f"| With two quarters | {e[True]:.3f} | {ic[True]:+.2f} |", f"| Without | {e[False]:.3f} | {ic[False]:+.2f} |"]
     o += ["", "## Coverage", "", f"{res['listed']} most traded NSE shares of late June 2018: {res['lenders']} lenders and insurers are out of scope, "
           f"{len(res['lost'])} have no usable data today, {res['tested']} were run.", "", "No data: " + (", ".join(a for a, _ in res["lost"]) or "none") + "."]
-    if check:
-        o += ["", f"Prices were compared with NSE's own files {check[0]} times; {len(check[1])} were off by over 5%" + (": " + ", ".join(f"{a} {b} ({c}×)" for a, b, c in check[1][:25]) if check[1] else "") + "."]
+    z = score([r for r in res["every"] if r["day"].endswith("06-30")])
+    o += ["", f"Prices were compared with NSE's own files {res['compared']} times. {len(res['off'])} were off by over 5%, mostly demergers and rights issues, "
+          f"and those stock-years are left out. With them in, the target's error is {z['error']['target']:.3f} and its rank correlation "
+          f"{mean(z['ic']['target'].values()):+.3f}."]
     out = pathlib.Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     (out / "BACKTEST.md").write_text("\n".join(o) + "\n")
@@ -347,6 +345,5 @@ def main(size, do_collect, folder):
     if do_collect:
         return collect(size)
     res = run(size)
-    good = [r for r in load(size) if "months" in r]
-    path = write(res, folder, price_check(good))
+    path = write(res, folder)
     print(path.read_text())

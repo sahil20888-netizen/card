@@ -229,6 +229,8 @@ def render(r):
     if t:
         o.append("<h2>Target</h2>" + '<div class="row">' + tile("Bad year (1 in 10)", rs(t["p10"])) + tile("Middle", rs(t["price"]), sg(t["ret"])) + tile("Good year (1 in 10)", rs(t["p90"])) + tile("Chance of a loss", f"{t['loss']:.0%}") + "</div>")
         o.append(f"<p>Half the runs end between {rs(t['p25'])} and {rs(t['p75'])}. The return {'meets' if t['ret'] >= t['hurdle'] else 'does not meet'} the {pc(t['hurdle'])} hurdle.</p>")
+        o.append('<div class="note warn"><b>How far to trust this.</b> In a back-test on 168 stocks over 2018 to 2026, without guidance or peers, targets were no closer '
+                 "than today's price and did not pick winners. The bad-to-good range held 83% of the time against 80% promised, so use the range, not the middle. See BACKTEST.md.</div>")
         rows = []
         for key, l in t["legs"].items():
             rows.append((names[key], f"₹{l['base']:.1f} a share" if key == "pe" else cr(l["base"]), xx(l["now"]), xx(l["usual"]), pc(l["keep"], 0), xx(l["exit"]), rs(l["value"])))

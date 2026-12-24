@@ -140,6 +140,8 @@ def from_page(page, symbol, schedule=lambda parent, section: {}):
     if fv:                              # share count each year, from paid-up capital at today's face value
         m["shares"] = [x / fv if x else None for x in m["capital"]]
     years = annual_rows(dates, m.get)
+    if not years:
+        raise ValueError(f"{symbol} has no March year-end accounts; other year-ends are not supported")
     eps, pay = P("EPS in Rs"), P("Dividend Payout %")
     shares = cap / price if cap and price else years[-1].get("shares")
     quarters = []

@@ -582,6 +582,8 @@ def sanity(res):
     """Things a reader should look at before trusting the number."""
     w, c = res["checks"].append, res["company"]
     last = c["annual"][-1]
+    if c.get("price_warning"):
+        w(c["price_warning"])
     if len(res["routes"]) == 2:
         a, b = (r["value"] for r in res["routes"].values())
         if max(a, b) > 1.4 * min(a, b):

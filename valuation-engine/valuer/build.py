@@ -49,6 +49,10 @@ def complete(c, peers=(), day=None, years=10, prices=True, aliases=()):
         if b:
             c.setdefault("beta", round(b, 2))
         months, events = monthly(c["symbol"], day, years, aliases)
+        bad = mismatch(c["symbol"], months, events, day, aliases)
+        if bad:
+            c.setdefault("to_check", []).append(bad)
+            c["price_warning"] = bad
     c["ratios"], c["trailing"] = ratios(c), ttm(c)
     if prices:
         ty = provisional(c)
@@ -93,6 +97,20 @@ def monthly(symbol, day, years, aliases=()):
     events = []
     raw = nse.column(nse.panel(nse.month_ends(day, years)), symbol, aliases)
     return trend.adjust(raw, events), sorted(events)
+
+
+def mismatch(symbol, months, events, day, aliases=()):
+    """A sentence if the adjusted history does not tie back to NSE's own closes; a wrong one makes every past multiple wrong."""
+    have = dict(months)
+    for back in (1, 3, 5):
+        end = dt.date(day.year - back, 7, 1) - dt.timedelta(days=1)
+        got = nse.last_trading(end)
+        raw = got and next((got[1][s] for s in (symbol, *aliases) if s in got[1]), None)
+        if raw and end.isoformat() in have:
+            r = have[end.isoformat()] * math.prod(k for x, k in events if x > end.isoformat()) / raw
+            if abs(r - 1) > .15:
+                return (f"The price history is {r:.2f} times NSE's own in June {end.year}. A demerger or rights issue explains a modest gap; "
+                        "otherwise a split is recorded wrongly and the usual multiples cannot be trusted.")
 
 
 def provisional(c):
